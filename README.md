@@ -1,6 +1,6 @@
-# CLARK R Workflow
+# Acetaldehyde Degradation Correlation Analysis R Workflow
 
-This repository contains the current command-line workflow used to rebuild the active CLARK analysis outputs from exported inputs.
+This repository contains the current command-line workflow used to rebuild the active Acetaldehyde Degradation Correlation analysis outputs from exported inputs.
 
 ## Current Scope
 
