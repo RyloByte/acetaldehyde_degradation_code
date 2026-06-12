@@ -1,0 +1,102 @@
+
+ Multilevel pattern analysis
+ ---------------------------
+
+ Association function: IndVal.g
+ Significance level (alpha): 0.05
+
+ Total number of species: 1038
+ Selected number of species: 74 
+ Number of species associated to 1 group: 74 
+ Number of species associated to 2 groups: 0 
+ Number of species associated to 3 groups: 0 
+
+ List of species associated to each combination: 
+
+ Group Fall  #sps.  23 
+                             stat p.value    
+DS001                       0.821   0.001 ***
+Haloferula                  0.692   0.013 *  
+Planctomicrobium            0.674   0.002 ** 
+Mesoflavibacter             0.632   0.005 ** 
+Candidatus Puniceispirillum 0.622   0.034 *  
+NS4 marine group            0.597   0.032 *  
+NS2b marine group           0.569   0.033 *  
+Synechococcus CC9902        0.567   0.036 *  
+Methylophaga                0.547   0.002 ** 
+Halarcobacter               0.538   0.016 *  
+Desulfotalea                0.530   0.002 ** 
+Thalassospira               0.511   0.019 *  
+Salinicola                  0.493   0.009 ** 
+Mesonia                     0.483   0.013 *  
+Ascidiaceihabitans          0.475   0.005 ** 
+Candidatus Hepatoplasma     0.458   0.019 *  
+Leeuwenhoekiella            0.454   0.022 *  
+Psychromonas                0.434   0.026 *  
+Psychrosphaera              0.416   0.035 *  
+Thioclava                   0.412   0.021 *  
+Fulvimarina                 0.408   0.028 *  
+Colwellia                   0.407   0.048 *  
+Algitalea                   0.389   0.024 *  
+
+ Group Spring  #sps.  28 
+                                   stat p.value    
+Persicirhabdus                    0.765   0.005 ** 
+Aquicella                         0.753   0.035 *  
+Aurantivirga                      0.718   0.003 ** 
+Lentibacter                       0.683   0.001 ***
+Salegentibacter                   0.659   0.002 ** 
+Lutibacter                        0.654   0.037 *  
+Roseimarinus                      0.643   0.019 *  
+Roseovarius                       0.639   0.006 ** 
+Roseobacter clade NAC11-7 lineage 0.635   0.010 ** 
+Pir4 lineage                      0.618   0.038 *  
+Yoonia-Loktanella                 0.599   0.012 *  
+Paenibacillus                     0.589   0.006 ** 
+Vicingus                          0.583   0.035 *  
+Candidatus Limnoluna              0.580   0.016 *  
+Psychrobacter                     0.570   0.039 *  
+Silvanigrella                     0.525   0.041 *  
+Candidatus Planktoluna            0.509   0.016 *  
+Marinifilum                       0.490   0.016 *  
+IMCC26207                         0.487   0.024 *  
+Candidatus Planktophila           0.483   0.045 *  
+Candidatus Methylopumilus         0.469   0.010 ** 
+Aestuariivivens                   0.447   0.011 *  
+Runella                           0.442   0.032 *  
+Geobacillus                       0.442   0.018 *  
+Steroidobacter                    0.387   0.032 *  
+Anaerosinus                       0.387   0.042 *  
+Desulfococcus                     0.387   0.023 *  
+Methyloparacoccus                 0.381   0.050 *  
+
+ Group Summer  #sps.  13 
+                         stat p.value    
+Robiginitalea           0.764   0.008 ** 
+Ilumatobacter           0.747   0.001 ***
+Cyanobium PCC-6307      0.688   0.017 *  
+Candidatus Actinomarina 0.676   0.008 ** 
+Luminiphilus            0.643   0.001 ***
+Marinoscillum           0.559   0.029 *  
+Roseivirga              0.559   0.008 ** 
+Cephaloticoccus         0.528   0.029 *  
+Nitriliruptor           0.522   0.014 *  
+Roseibacterium          0.497   0.040 *  
+Hanstruepera            0.460   0.044 *  
+TM7x                    0.430   0.045 *  
+Pseudofulvibacter       0.430   0.013 *  
+
+ Group Winter  #sps.  10 
+                   stat p.value    
+Planktomarina     0.684   0.008 ** 
+C1-B045           0.624   0.029 *  
+Rubrobacter       0.581   0.046 *  
+Hellea            0.560   0.032 *  
+Changchengzhania  0.511   0.022 *  
+Celeribacter      0.511   0.001 ***
+Castellaniella    0.489   0.026 *  
+Acidovorax        0.417   0.023 *  
+Grimontia         0.417   0.017 *  
+Desulfosporosinus 0.404   0.034 *  
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1 
