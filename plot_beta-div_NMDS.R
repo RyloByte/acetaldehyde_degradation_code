@@ -17,7 +17,8 @@ Sys.setenv(XDG_CACHE_HOME = font_cache_dir)
 options(bitmapType = "cairo")
 
 # ----------------------------- Config ------------------------------
-setwd("/home/ryan/Projects/PI/Clark/R-code/results/")
+results_dir <- normalizePath("../results", mustWork = TRUE)
+setwd(results_dir)
 
 out_dir <- "./beta_diversity"
 fig_dir <- file.path(out_dir, "figures")
@@ -27,7 +28,13 @@ message("[run] plot_beta-div_NMDS start")
 plot_family <- "Times New Roman"
 plot_text_size <- 26
 plot_title_size <- 28
-plot_annot_size <- 9
+plot_annot_size <- 8
+mds_text_pt <- plot_text_size * 2
+mds_title_pt <- plot_title_size * 2
+mds_text_size <- mds_text_pt / ggplot2::.pt
+mds_point_size <- 12
+mds_site_legend_size <- 7
+mds_fill_legend_size <- 10
 
 save_plot_triplet <- function(path_stub, plot_obj, width, height, dpi = 300, units = "in") {
   agg_png <- function(filename, width, height, units, dpi = 300, ...) {
@@ -59,7 +66,7 @@ save_base_plot_triplet <- function(path_stub, width, height, draw_fn, dpi = 300)
   dev.off()
 }
 
-client_ps <- readRDS("/home/ryan/Projects/PI/Clark/R-code/results/phyloseq_dump/phyloseq_rebuilt.rds")
+client_ps <- readRDS(file.path(results_dir, "phyloseq_dump", "phyloseq_rebuilt.rds"))
 
 # --------------------- Taxonomy harmonization ----------------------
 # Drop 'species' if present and all NA (to avoid downstream noise)
@@ -221,21 +228,23 @@ pad_limits <- function(x, mult = 0.08) {
 
 xlim_pad <- pad_limits(mds_coords$Dim1, mult = 0.3)
 ylim_pad <- pad_limits(mds_coords$Dim2, mult = 0.3)
-base_theme <- theme_minimal(base_size = 26, base_family = plot_family) +
+base_theme <- theme_minimal(base_size = mds_text_pt, base_family = plot_family) +
   theme(
     text = element_text(family = plot_family),
     legend.position = "bottom",
-    legend.key.height = unit(0.9, "cm"),
-    legend.key.width  = unit(1.8, "cm"),
+    legend.key.height = unit(1.2, "cm"),
+    legend.key.width  = unit(3.0, "cm"),
+    legend.spacing.x = unit(0.9, "cm"),
+    legend.spacing.y = unit(0.35, "cm"),
     panel.grid.minor = element_blank(),
     panel.grid.major = element_blank(),
-    axis.text = element_text(color = "black", size = plot_text_size, family = plot_family),
-    axis.title = element_text(face = "bold", size = plot_title_size, family = plot_family),
-    legend.text = element_text(size = plot_text_size, family = plot_family),
-    legend.title = element_text(size = plot_title_size, face = "bold", family = plot_family),
+    axis.text = element_text(color = "black", size = mds_text_pt, family = plot_family, lineheight = 1.08, margin = margin(6, 6, 6, 6)),
+    axis.title = element_text(face = "bold", size = mds_title_pt, family = plot_family, lineheight = 1.05, margin = margin(14, 14, 14, 14)),
+    legend.text = element_text(size = mds_text_pt, family = plot_family, lineheight = 1.08, margin = margin(4, 18, 4, 18)),
+    legend.title = element_text(size = mds_title_pt, face = "bold", family = plot_family, lineheight = 1.05, margin = margin(0, 0, 8, 0)),
     plot.title = element_blank(),
     plot.subtitle = element_blank(),
-    plot.margin = margin(18, 24, 18, 24),
+    plot.margin = margin(24, 32, 24, 32),
     # allow geoms outside panel (labels) to show
     plot.background = element_rect(fill = "white", color = NA)
   )
@@ -265,40 +274,40 @@ build_legends <- function() {
 
   lg_site <- cowplot::get_legend(
     ggplot(site_df, aes(x = 1, y = Site, shape = Site)) +
-      geom_point(size = 4, stroke = 1, color = "black", fill = "white") +
+      geom_point(size = mds_point_size, stroke = 1, color = "black", fill = "white") +
       scale_shape_manual(values = site_shapes, drop = FALSE) +
       guides(shape = guide_legend(title = "Site", nrow = 1, title.position = "top")) +
       theme_void(base_family = plot_family) +
       theme(legend.position = "bottom",
-            legend.text = element_text(size = plot_text_size, family = plot_family),
-            legend.title = element_text(size = plot_title_size, face = "bold", family = plot_family),
-            legend.box.margin = margin(t = 0, r = 4, b = 0, l = 4),
+            legend.text = element_text(size = mds_text_pt, family = plot_family, lineheight = 1.08, margin = margin(4, 18, 4, 18)),
+            legend.title = element_text(size = mds_title_pt, face = "bold", family = plot_family, lineheight = 1.05, margin = margin(0, 0, 8, 0)),
+            legend.box.margin = margin(t = 2, r = 8, b = 2, l = 8),
             legend.direction = "horizontal")
   )
 
   lg_flow <- cowplot::get_legend(
     ggplot(flow_df, aes(x = 1, y = Tide_Flow, fill = Tide_Flow)) +
-      geom_point(size = 4, shape = 21, stroke = 1, color = "black") +
+      geom_point(size = mds_point_size, shape = 21, stroke = 1, color = "black") +
       scale_fill_manual(values = flow_colors, drop = FALSE) +
       guides(fill = guide_legend(title = "Tide_Flow", nrow = 1, title.position = "top")) +
       theme_void(base_family = plot_family) +
       theme(legend.position = "bottom",
-            legend.text = element_text(size = plot_text_size, family = plot_family),
-            legend.title = element_text(size = plot_title_size, face = "bold", family = plot_family),
-            legend.box.margin = margin(t = 0, r = 4, b = 0, l = 4),
+            legend.text = element_text(size = mds_text_pt, family = plot_family, lineheight = 1.08, margin = margin(4, 18, 4, 18)),
+            legend.title = element_text(size = mds_title_pt, face = "bold", family = plot_family, lineheight = 1.05, margin = margin(0, 0, 8, 0)),
+            legend.box.margin = margin(t = 2, r = 8, b = 2, l = 8),
             legend.direction = "horizontal")
   )
 
   lg_season <- cowplot::get_legend(
     ggplot(season_df, aes(x = 1, y = Season, fill = Season)) +
-      geom_point(size = 4, shape = 21, stroke = 1, color = "black") +
+      geom_point(size = mds_point_size, shape = 21, stroke = 1, color = "black") +
       scale_fill_manual(values = season_colors, drop = FALSE) +
       guides(fill = guide_legend(title = "Season", nrow = 1, title.position = "top")) +
       theme_void(base_family = plot_family) +
       theme(legend.position = "bottom",
-            legend.text = element_text(size = plot_text_size, family = plot_family),
-            legend.title = element_text(size = plot_title_size, face = "bold", family = plot_family),
-            legend.box.margin = margin(t = 0, r = 4, b = 0, l = 4),
+            legend.text = element_text(size = mds_text_pt, family = plot_family, lineheight = 1.08, margin = margin(4, 18, 4, 18)),
+            legend.title = element_text(size = mds_title_pt, face = "bold", family = plot_family, lineheight = 1.05, margin = margin(0, 0, 8, 0)),
+            legend.box.margin = margin(t = 2, r = 8, b = 2, l = 8),
             legend.direction = "horizontal")
   )
 
@@ -309,12 +318,12 @@ legends <- build_legends()
 
 # 1) Label plot (repelled labels)
 plt_labels <- ggplot(mds_coords, aes(Dim1, Dim2)) +
-  geom_point(aes(shape = Site), size = 3.8, stroke = 1,
+  geom_point(aes(shape = Site), size = mds_point_size, stroke = 1,
              color = "black", fill = "white") +
   scale_shape_manual(values = site_shapes, name = "Site") +
   geom_text(
     aes(label = label),
-    family = plot_family, size = plot_annot_size, vjust = -0.6, check_overlap = TRUE
+    family = plot_family, size = mds_text_size, vjust = -0.75, lineheight = 1.05, check_overlap = TRUE
   ) +
   coord_clean +
   base_theme +
@@ -325,14 +334,14 @@ plt_labels <- ggplot(mds_coords, aes(Dim1, Dim2)) +
 
 # 2) Site ellipses + Tide_Flow fill on points
 plt_site <- ggplot(mds_coords, aes(Dim1, Dim2)) +
-  stat_ellipse(aes(linetype = Site), type = "t", level = 0.80, linewidth = 1) +
-  geom_point(aes(fill = Tide_Flow, shape = Site), color = "black", size = 4, stroke = 1) +
+  stat_ellipse(aes(linetype = Site), type = "t", level = 0.80, linewidth = 2) +
+  geom_point(aes(fill = Tide_Flow, shape = Site), color = "black", size = mds_point_size, stroke = 1) +
   scale_shape_manual(values = site_shapes, name = "Site", breaks = site_levels) +
   scale_fill_manual(values = flow_colors, name = "Tide_Flow", breaks = flow_levels) +
   guides(
-    shape = guide_legend(order = 1, override.aes = list(fill = "white", size = 3),
+    shape = guide_legend(order = 1, override.aes = list(fill = "white", size = mds_site_legend_size),
                          title.position = legend_clean$title.position, nrow = legend_clean$nrow),
-    fill  = guide_legend(order = 2, override.aes = list(shape = 21, size = 5, color = "black"),
+    fill  = guide_legend(order = 2, override.aes = list(shape = 21, size = mds_fill_legend_size, color = "black"),
                          title.position = legend_clean$title.position, nrow = legend_clean$nrow)
   ) +
   coord_clean +
@@ -342,20 +351,20 @@ plt_site <- ggplot(mds_coords, aes(Dim1, Dim2)) +
        x = sprintf("MDS1 (%.1f%%)", mds_var_pct[1]),
        y = sprintf("MDS2 (%.1f%%)", mds_var_pct[2]))
 plt_site_leg <- plot_grid(plt_site + theme(legend.position = "none"),
-                          plot_grid(legends$site, legends$flow, nrow = 1, rel_widths = c(1, 1)),
-                          ncol = 1, rel_heights = c(1, 0.14))
+                          plot_grid(legends$site, legends$flow, ncol = 1, rel_heights = c(1, 1)),
+                          ncol = 1, rel_heights = c(1, 0.26))
 
 # 3) Flow ellipses
 plt_flow <- ggplot(mds_coords, aes(Dim1, Dim2)) +
-  stat_ellipse(aes(color = Tide_Flow), type = "t", level = 0.80, linewidth = 1) +
-  geom_point(aes(fill = Tide_Flow, shape = Site), color = "black", size = 4, stroke = 1) +
+  stat_ellipse(aes(color = Tide_Flow), type = "t", level = 0.80, linewidth = 2) +
+  geom_point(aes(fill = Tide_Flow, shape = Site), color = "black", size = mds_point_size, stroke = 1) +
   scale_shape_manual(values = site_shapes, name = "Site", breaks = site_levels) +
   scale_fill_manual(values = flow_colors,  name = "Tide_Flow", breaks = flow_levels) +
   scale_color_manual(values = flow_colors, name = "Tide_Flow", breaks = flow_levels) +
   guides(
-    shape = guide_legend(order = 1, override.aes = list(fill = "white", size = 3),
+    shape = guide_legend(order = 1, override.aes = list(fill = "white", size = mds_site_legend_size),
                          title.position = legend_clean$title.position, nrow = legend_clean$nrow),
-    fill  = guide_legend(order = 2, override.aes = list(shape = 21, size = 5, color = "black"),
+    fill  = guide_legend(order = 2, override.aes = list(shape = 21, size = mds_fill_legend_size, color = "black"),
                          title.position = legend_clean$title.position, nrow = legend_clean$nrow),
     color = guide_legend(order = 2, title.position = legend_clean$title.position, nrow = legend_clean$nrow)
   ) +
@@ -366,8 +375,8 @@ plt_flow <- ggplot(mds_coords, aes(Dim1, Dim2)) +
        x = sprintf("MDS1 (%.1f%%)", mds_var_pct[1]),
        y = sprintf("MDS2 (%.1f%%)", mds_var_pct[2]))
 plt_flow_leg <- plot_grid(plt_flow + theme(legend.position = "none"),
-                          plot_grid(legends$site, legends$flow, nrow = 1, rel_widths = c(1, 1)),
-                          ncol = 1, rel_heights = c(1, 0.14))
+                          plot_grid(legends$site, legends$flow, ncol = 1, rel_heights = c(1, 1)),
+                          ncol = 1, rel_heights = c(1, 0.26))
 
 # 4) Date gradient (ordered)
 mds_coords_grad <- mds_coords %>%
@@ -376,10 +385,10 @@ mds_coords_grad <- mds_coords %>%
 
 plt_date <- ggplot(mds_coords_grad, aes(Dim1, Dim2)) +
   geom_point(aes(fill = Date, shape = Site),
-             color = "black", size = 4, stroke = 1, show.legend = TRUE) +
+             color = "black", size = mds_point_size, stroke = 1, show.legend = TRUE) +
   scale_shape_manual(values = site_shapes, name = "Site", breaks = site_levels) +
   scale_fill_date(name = "Date", low = "white", high = "black") +
-  guides(shape = guide_legend(override.aes = list(fill = "white", size = 3),
+  guides(shape = guide_legend(override.aes = list(fill = "white", size = mds_site_legend_size),
                               title.position = legend_clean$title.position, nrow = legend_clean$nrow),
          fill  = guide_colorbar(title.position = legend_clean$title.position)) +
   coord_clean +
@@ -391,16 +400,16 @@ plt_date <- ggplot(mds_coords_grad, aes(Dim1, Dim2)) +
 
 # 5) Season ellipses
 plt_season <- ggplot(mds_coords_grad, aes(Dim1, Dim2)) +
-  stat_ellipse(aes(color = Season), type = "t", level = 0.80, linewidth = 1) +
+  stat_ellipse(aes(color = Season), type = "t", level = 0.80, linewidth = 2) +
   geom_point(aes(fill = Season, shape = Site),
-             color = "black", size = 4, stroke = 1, show.legend = TRUE) +
+             color = "black", size = mds_point_size, stroke = 1, show.legend = TRUE) +
   scale_shape_manual(values = site_shapes, name = "Site", breaks = site_levels) +
   scale_fill_manual(values = season_colors,  name = "Season", breaks = season_levels) +
   scale_color_manual(values = season_colors, name = "Season", breaks = season_levels) +
   guides(
-    shape = guide_legend(order = 1, override.aes = list(fill = "white", size = 3),
+    shape = guide_legend(order = 1, override.aes = list(fill = "white", size = mds_site_legend_size),
                          title.position = legend_clean$title.position, nrow = legend_clean$nrow),
-    fill  = guide_legend(order = 2, override.aes = list(shape = 21, size = 5, color = "black"),
+    fill  = guide_legend(order = 2, override.aes = list(shape = 21, size = mds_fill_legend_size, color = "black"),
                          title.position = legend_clean$title.position, nrow = legend_clean$nrow),
     color = guide_legend(order = 2, title.position = legend_clean$title.position, nrow = legend_clean$nrow)
   ) +
@@ -411,8 +420,8 @@ plt_season <- ggplot(mds_coords_grad, aes(Dim1, Dim2)) +
        x = sprintf("MDS1 (%.1f%%)", mds_var_pct[1]),
        y = sprintf("MDS2 (%.1f%%)", mds_var_pct[2]))
 plt_season_leg <- plot_grid(plt_season + theme(legend.position = "none"),
-                            plot_grid(legends$site, legends$season, nrow = 1, rel_widths = c(1, 1)),
-                            ncol = 1, rel_heights = c(1, 0.14))
+                            plot_grid(legends$site, legends$season, ncol = 1, rel_heights = c(1, 1)),
+                            ncol = 1, rel_heights = c(1, 0.26))
 
 # ------------------------- STATS: PERMANOVA + DISPERSION -------------------------
 stats_dir <- file.path(out_dir, "stats")
@@ -589,8 +598,8 @@ legend_heat_site <- cowplot::get_legend(
     guides(fill = guide_legend(title = "Site", nrow = 1, title.position = "top")) +
     theme_void(base_family = plot_family) +
     theme(legend.position = "bottom",
-          legend.text = element_text(size = plot_text_size, family = plot_family),
-          legend.title = element_text(size = plot_title_size, face = "bold", family = plot_family),
+          legend.text = element_text(size = mds_text_pt, family = plot_family, lineheight = 1.08, margin = margin(4, 18, 4, 18)),
+          legend.title = element_text(size = mds_title_pt, face = "bold", family = plot_family, lineheight = 1.05, margin = margin(0, 0, 8, 0)),
           legend.direction = "horizontal",
           legend.box.margin = margin(t = 0, r = 4, b = 0, l = 4))
 )
@@ -602,8 +611,8 @@ legend_heat_flow <- cowplot::get_legend(
     guides(fill = guide_legend(title = "Tide_Flow", nrow = 1, title.position = "top")) +
     theme_void(base_family = plot_family) +
     theme(legend.position = "bottom",
-          legend.text = element_text(size = plot_text_size, family = plot_family),
-          legend.title = element_text(size = plot_title_size, face = "bold", family = plot_family),
+          legend.text = element_text(size = mds_text_pt, family = plot_family, lineheight = 1.08, margin = margin(4, 18, 4, 18)),
+          legend.title = element_text(size = mds_title_pt, face = "bold", family = plot_family, lineheight = 1.05, margin = margin(0, 0, 8, 0)),
           legend.direction = "horizontal",
           legend.box.margin = margin(t = 0, r = 4, b = 0, l = 4))
 )
@@ -615,8 +624,8 @@ legend_heat_season <- cowplot::get_legend(
     guides(fill = guide_legend(title = "Season", nrow = 1, title.position = "top")) +
     theme_void(base_family = plot_family) +
     theme(legend.position = "bottom",
-          legend.text = element_text(size = plot_text_size, family = plot_family),
-          legend.title = element_text(size = plot_title_size, face = "bold", family = plot_family),
+          legend.text = element_text(size = mds_text_pt, family = plot_family, lineheight = 1.08, margin = margin(4, 18, 4, 18)),
+          legend.title = element_text(size = mds_title_pt, face = "bold", family = plot_family, lineheight = 1.05, margin = margin(0, 0, 8, 0)),
           legend.direction = "horizontal",
           legend.box.margin = margin(t = 0, r = 4, b = 0, l = 4))
 )
@@ -708,8 +717,8 @@ make_cluster_barplot <- function(ps_obj, rank_wanted, out_prefix) {
           axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1, size = plot_text_size, color = "black", family = plot_family),
           axis.text.y = element_text(size = plot_text_size, color = "black", family = plot_family),
           axis.title = element_text(size = plot_title_size, face = "bold", family = plot_family),
-          legend.text = element_text(size = plot_text_size, family = plot_family),
-          legend.title = element_text(size = plot_title_size, face = "bold", family = plot_family),
+          legend.text = element_text(size = mds_text_pt, family = plot_family, lineheight = 1.08, margin = margin(4, 18, 4, 18)),
+          legend.title = element_text(size = mds_title_pt, face = "bold", family = plot_family, lineheight = 1.05, margin = margin(0, 0, 8, 0)),
           plot.title = element_blank()) +
     labs(title = NULL,
          x = "Sample (clustered by Bray-Curtis)", y = "Relative abundance")
@@ -727,8 +736,8 @@ make_cluster_barplot(ps_final, "Order",  "taxa_cluster")
 
 # ------------------------- SAVE CLEAN FIGURES -------------------------
 # Wider, taller pages so legends/ellipses/labels don’t clip
-save_plot_triplet(file.path(fig_dir, "mds_labels"), plt_labels, width = 15, height = 11)
-save_plot_triplet(file.path(fig_dir, "mds_site-ellipses"), plt_site_leg, width = 15, height = 11)
-save_plot_triplet(file.path(fig_dir, "mds_flow-ellipses"), plt_flow_leg, width = 15, height = 11)
-save_plot_triplet(file.path(fig_dir, "mds_date-ellipses"), plt_date, width = 15, height = 11)
-save_plot_triplet(file.path(fig_dir, "mds_season-ellipses"), plt_season_leg, width = 15, height = 11)
+save_plot_triplet(file.path(fig_dir, "mds_labels"), plt_labels, width = 16, height = 12.5)
+save_plot_triplet(file.path(fig_dir, "mds_site-ellipses"), plt_site_leg, width = 16, height = 15)
+save_plot_triplet(file.path(fig_dir, "mds_flow-ellipses"), plt_flow_leg, width = 16, height = 15)
+save_plot_triplet(file.path(fig_dir, "mds_date-ellipses"), plt_date, width = 16, height = 12.5)
+save_plot_triplet(file.path(fig_dir, "mds_season-ellipses"), plt_season_leg, width = 16, height = 15)

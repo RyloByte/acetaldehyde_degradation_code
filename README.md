@@ -1,5 +1,8 @@
 # Acetaldehyde Degradation Correlation Analysis R Workflow
 
+> **Manuscript reviewer revision:** The current submission analyses and cumulative document-build code are documented in [REVIEWER_REVISION.md](REVIEWER_REVISION.md). The workflow below describes the earlier root-script analysis.
+
+
 This repository contains the current command-line workflow used to rebuild the active Acetaldehyde Degradation Correlation analysis outputs from exported inputs.
 
 ## Current Scope

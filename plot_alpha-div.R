@@ -19,7 +19,8 @@ Sys.setenv(XDG_CACHE_HOME = font_cache_dir)
 options(bitmapType = "cairo")
 
 # ----------------------------- Config ------------------------------
-setwd("/home/ryan/Projects/PI/Clark/R-code/results/")
+results_dir <- normalizePath("../results", mustWork = TRUE)
+setwd(results_dir)
 
 out_dir <- "./alpha_diversity"
 fig_dir <- file.path(out_dir, "figures")
@@ -30,9 +31,9 @@ dir.create(tax_summary_dir, recursive = TRUE, showWarnings = FALSE)
 
 plot_text_size <- 26
 plot_title_size <- 28
-plot_annot_size <- 9
+plot_annot_size <- 8
 
-theme_pub <- function(base_size = 16,
+theme_pub <- function(base_size = 22,
                       rotate_x = FALSE,
                       legend_position = "right",
                       x_angle = 45) {
@@ -77,7 +78,7 @@ save_pub_plot <- function(path_stub, plot, width, height, dpi = 300) {
          device = agg_jpeg)
 }
 
-client_ps <- readRDS("/home/ryan/Projects/PI/Clark/R-code/results/phyloseq_dump/phyloseq_rebuilt.rds")
+client_ps <- readRDS(file.path(results_dir, "phyloseq_dump", "phyloseq_rebuilt.rds"))
 ps <- client_ps
 
 # --------------------- Taxonomy harmonization ----------------------

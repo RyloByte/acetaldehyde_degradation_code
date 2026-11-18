@@ -15,17 +15,18 @@ dir.create(font_cache_dir, recursive = TRUE, showWarnings = FALSE)
 Sys.setenv(XDG_CACHE_HOME = font_cache_dir)
 options(bitmapType = "cairo")
 
-setwd("./results/")
+results_dir <- normalizePath("../results", mustWork = TRUE)
+setwd(results_dir)
 
 plot_family <- "Times New Roman"
 plot_text_size <- 26
 plot_title_size <- 28
-plot_annot_size <- 9
+plot_annot_size <- 8
 
 # Create output directory
 dir.create("incubations", showWarnings = FALSE)
 
-client_ps <- readRDS("/home/ryan/Projects/PI/Clark/R-code/results/phyloseq_dump/phyloseq_rebuilt.rds")
+client_ps <- readRDS(file.path(results_dir, "phyloseq_dump", "phyloseq_rebuilt.rds"))
 
 # ====================================================================
 # FILTERING (NO RAREFACTION) — keep counts, filter using relative abundance
@@ -86,7 +87,7 @@ clr_transform_otu <- function(otu_mat) {
   clr
 }
 
-theme_incub_pub <- function(base_size = 20, rotate_x = FALSE, x_angle = 45) {
+theme_incub_pub <- function(base_size = 22, rotate_x = FALSE, x_angle = 45) {
   theme_minimal(base_size = base_size, base_family = plot_family) +
     theme(
       text = element_text(family = plot_family),
@@ -354,7 +355,7 @@ create_incubation_plots <- function(ps_obj, rank_name, sample_ids, output_dir) {
                        labels = c("No 2-fold change", ">2-fold vs WT"),
                        name = "") +
     scale_size_manual(values = c("TRUE" = 1.5, "FALSE" = 0.8), guide = "none") +
-    theme_incub_pub(base_size = 20, rotate_x = TRUE) +
+    theme_incub_pub(base_size = 22, rotate_x = TRUE) +
     theme(axis.text.x = element_text(angle = 45, hjust = 1, size = plot_text_size, color = "black", family = plot_family),
           axis.text.y = element_text(size = plot_text_size, color = "black", family = plot_family),
           axis.title = element_text(size = plot_title_size, face = "bold", family = plot_family),
@@ -392,7 +393,7 @@ create_incubation_plots <- function(ps_obj, rank_name, sample_ids, output_dir) {
                          limits = c(-max(abs(plot_data_fc$log2FC)),
                                     max(abs(plot_data_fc$log2FC))),
                          name = "log2 FC\nvs WT") +
-    theme_incub_pub(base_size = 20) +
+    theme_incub_pub(base_size = 22) +
     theme(axis.text.x = element_text(angle = 0, hjust = 0.5, face = "bold", size = plot_text_size, color = "black", family = plot_family),
           axis.text.y = element_text(face = "bold", size = plot_text_size, color = "black", family = plot_family),
           axis.title = element_text(size = plot_title_size, face = "bold", family = plot_family),
@@ -463,7 +464,7 @@ create_incubation_plots <- function(ps_obj, rank_name, sample_ids, output_dir) {
         ) +
         scale_linewidth_continuous(range = c(0.5, 2.5), guide = "none") +
         scale_size_continuous(range = c(1, 5), guide = "none") +
-        theme_incub_pub(base_size = 20) +
+        theme_incub_pub(base_size = 22) +
         theme(
           panel.grid.minor = element_blank(),
           axis.text.x = element_text(size = plot_text_size, face = "bold", color = "black", family = plot_family),
@@ -763,7 +764,7 @@ p_volcano <- ggplot(res_vol, aes(x = slope_CLR_per_step, y = neglog10_q)) +
     title = NULL,
     x = "Slope (Delta CLR per step WT->T3)", y = expression(-log[10](q[FDR]))
   ) +
-  theme_incub_pub(base_size = 20) +
+  theme_incub_pub(base_size = 22) +
   theme(
     plot.title = element_blank(),
     axis.text = element_text(size = plot_text_size, color = "black", family = plot_family),
@@ -869,7 +870,7 @@ p_lollipop <- ggplot(res_rank, aes(y = Label)) +
     subtitle = NULL,
     x = "log2 Fold Change (T3 vs WT, observed)", y = NULL
   ) +
-  theme_incub_pub(base_size = 19) +
+  theme_incub_pub(base_size = 22) +
   theme(
     panel.grid.major.y = element_blank(),
     panel.grid.minor = element_blank(),
@@ -961,7 +962,7 @@ if (is.na(idx_phylum)) {
     geom_col(width = 0.9) +
     scale_fill_manual(values = phylum_plot_cols, breaks = plotted_levels, name = "Phylum") +
     guides(fill = guide_legend(ncol = 1, byrow = TRUE)) +
-    theme_incub_pub(base_size = 19, rotate_x = TRUE, x_angle = 90) +
+    theme_incub_pub(base_size = 22, rotate_x = TRUE, x_angle = 90) +
     theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1, size = plot_text_size, color = "black", family = plot_family),
           axis.text.y = element_text(size = plot_text_size, color = "black", family = plot_family),
           legend.text = element_text(size = plot_text_size, family = plot_family),
@@ -1119,7 +1120,7 @@ if (is.na(idx_order)) {
     geom_col(width = 0.9, color = "black", linewidth = 0.15) +
     scale_fill_manual(values = fill_vals_o, breaks = order_levels_o, name = "Order") +
     guides(fill = guide_legend(ncol = 1, byrow = TRUE)) +
-    theme_incub_pub(base_size = 19, rotate_x = TRUE, x_angle = 90) +
+    theme_incub_pub(base_size = 22, rotate_x = TRUE, x_angle = 90) +
     theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1, size = plot_text_size, color = "black", family = plot_family),
           axis.text.y = element_text(size = plot_text_size, color = "black", family = plot_family),
           legend.text = element_text(size = plot_text_size, family = plot_family),

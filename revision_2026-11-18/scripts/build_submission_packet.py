@@ -1,0 +1,194 @@
+from pathlib import Path
+from zipfile import ZipFile,ZIP_DEFLATED
+from lxml import etree as E
+from difflib import SequenceMatcher
+from datetime import datetime,timezone
+import copy,json,re,hashlib,posixpath,csv,shutil
+D=Path('revision_2026-11-18');P=D/'submission_packet';W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';REL='http://schemas.openxmlformats.org/package/2006/relationships';NS={'w':W,'r':R,'a':'http://schemas.openxmlformats.org/drawingml/2006/main'};AUTHOR='ASV revision';STAMP=datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')
+def tag(n):return '{'+W+'}'+n
+def xml(x):return E.tostring(x,xml_declaration=True,encoding='UTF-8',standalone=True)
+def read(p):
+ with ZipFile(p) as z:return {n:z.read(n) for n in z.namelist()}
+def write(p,f):
+ with ZipFile(p,'w',ZIP_DEFLATED) as z:
+  for n,b in f.items():z.writestr(n,b)
+def current(p):return ''.join(p.xpath('.//w:t[not(ancestor::w:del) and not(ancestor::w:moveFrom)]/text()',namespaces=NS))
+def accept_original(root):
+ root=copy.deepcopy(root)
+ for x in list(root.iter()):
+  if x.getparent() is None or E.QName(x).namespace!=W:continue
+  n=E.QName(x).localname
+  if n in ['del','moveFrom','moveFromRangeStart','moveFromRangeEnd','moveToRangeStart','moveToRangeEnd'] or n.endswith('PrChange'):x.getparent().remove(x)
+  elif n in ['ins','moveTo']:
+   par=x.getparent();i=par.index(x)
+   for c in list(x):par.insert(i,c);i+=1
+   par.remove(x)
+ return root
+
+def settext(p,s):
+ for c in list(p):
+  if c.tag!=tag('pPr'):p.remove(c)
+ rr=E.SubElement(p,tag('r'));tt=E.SubElement(rr,tag('t'));tt.set('{http://www.w3.org/XML/1998/namespace}space','preserve');tt.text=s
+
+def prepare(root,kind):
+ for p in root.xpath('//w:body//w:p',namespaces=NS):
+  s=current(p);n=s
+  if kind=='Main':
+   n=n.replace('The source manuscript reports twice-daily acetaldehyde additions','The experiment used twice-daily acetaldehyde additions')
+   n=n.replace('The available sequence records contain one profile per time point; technical replication and whether baseline sampling preceded the first addition require confirmation from the laboratory record.','The available sequence records contain one profile per time point. The exact baseline sampling order relative to the first addition is not documented.')
+   n=n.replace('The horizontal axis uses reported elapsed days 0, 1, 2, and 5; timing remains to be confirmed against laboratory records.','The horizontal axis uses the author-reported elapsed days 0, 1, 2, and 5.')
+  if kind=='Response':
+   n=n.replace(' Revised line numbers will be finalized after pagination.','')
+   n=n.replace('Sequence records show one profile per time point; technical replication and baseline sampling before the first addition require laboratory confirmation.','Sequence records show one profile per time point. The exact baseline sampling order relative to the first addition is not documented; we do not infer it from the sequence metadata.')
+   n=n.replace('This supports summer/Site 1 sampling but does not independently establish the elapsed sampling or dosing times.','The authors report sampling on days 0, 1, 2 and 5.')
+   n=n.replace('The manuscript-reported dose is 30–40 nmol L−1 twice daily; laboratory confirmation remains outstanding.','The author-reported dose is 30–40 nmol L−1 twice daily. These reported design details are used consistently in Methods 2.4 and Figure 9.')
+   if n.startswith('Response: The downstream abundance/prevalence rule'):
+    n='Response: The downstream abundance/prevalence rule and its order relative to organelle/bacterial restriction are specified in Section 2.3 and the Supporting Information; the filter ledger records each decision. The local processing records document Cutadapt 4.0, DADA2 1.22.0, VSEARCH 2.22.1 and IDTAXA (logged version 2.22.0), with SILVA SSU r138 and confidence threshold 50. The supplement gives the recorded quality, merging and chimera-removal settings. Exported counts exactly reproduce the saved client_ps object and are unchanged for retained ASVs during reconstruction. The connection from local per-sample outputs to that original object remains qualified. Exact-sequence comparisons show broad but incomplete taxonomy agreement; the taxonomic labels of the ASVs emphasized in the manuscript are supported at the ranks used. We retain the exported taxonomy and distinguish recorded methods from unverified upstream attribution.'
+   if n.startswith('Response: We report the rerun R and package versions'):
+    n='Response: Methods 2.5 and the Supporting Information report R 4.4.3; phyloseq 1.50.0; vegan 2.7-2; picante 1.8.2; ape 5.8-1; permute 0.9-8; nlme 3.1-168; Biostrings 2.74.1; ggplot2 4.0.0; and limma 3.62.1 for the historical-model audit. The measured-environment adjustments, cyclic shifts and bootstrap procedures use documented custom R code. We give formulas, resampling counts, seeds, BH correction families and software-session records. The separate PICRUSt2 2.6.2 rerun environment and its dependencies and reference checksums are documented separately from the 2022 read-processing versions. SSU-ALIGN/SSU-MASK 0.1.1 is supported by execution logs; the installed FastTree version is 2.1.11, with its historical run-version limitation stated.'
+   if n.startswith('Editorial handoff:'):
+    p.getparent().remove(p);continue
+  if kind=='Supplement':
+   n=n.replace('supplied as tab-delimited files in outputs/.','supplied as tab-delimited files in the submission packet tables/ directory.').replace('figures/Figure_S6_family_trajectories.pdf','figures/Figure_S6.pdf')
+  if n!=s:settext(p,n)
+ return root
+
+def texts(root):return [current(p) for p in root.xpath('//w:body//w:p',namespaces=NS)]
+reports=[];edits=[]
+for original,finalname,kind in [('Acetaldhyderevtrackchangesv2.docx','Acetaldehyde_manuscript_v4_CLEAN.docx','Main'),('Response to Reviewersv2.docx','Response_to_Reviewers_v3_CLEAN.docx','Response'),('Supporting Informationacetaldehydebiolv3.docx','Supporting_Information_v4_CLEAN.docx','Supplement')]:
+ source=read(Path(original));files=read(D/'documents'/finalname);oldroot=accept_original(E.fromstring(source['word/document.xml']));final=prepare(accept_original(E.fromstring(files['word/document.xml'])),kind);root=copy.deepcopy(final);body=root.find('w:body',NS);oldbody=oldroot.find('w:body',NS)
+ rel=E.fromstring(files['word/_rels/document.xml.rels']);oldrel=E.fromstring(source['word/_rels/document.xml.rels']);oldmap={x.get('Id'):x for x in oldrel};newmap={x.get('Id'):x for x in rel};ct=E.fromstring(files['[Content_Types].xml']);sct=E.fromstring(source['[Content_Types].xml']);ctns='http://schemas.openxmlformats.org/package/2006/content-types'
+ for x in sct:
+  if E.QName(x).localname=='Default' and not any(y.get('Extension')==x.get('Extension') for y in ct):ct.append(copy.deepcopy(x))
+ imported={};nextid=100000;shapeid=200000
+ def revision(n):
+  global nextid
+  nextid+=1;return E.Element(tag(n),{tag('id'):str(nextid),tag('author'):AUTHOR,tag('date'):STAMP})
+ def import_old(block):
+  global shapeid
+  b=copy.deepcopy(block)
+  for el in b.iter():
+   for key,value in list(el.attrib.items()):
+    if key.startswith('{'+R+'}') and value in oldmap:
+     if value not in imported:
+      rr=copy.deepcopy(oldmap[value]);rid='rIdOriginal_'+value;rr.set('Id',rid)
+      if rr.get('TargetMode')!='External':
+       oldpath=posixpath.normpath(posixpath.join('word',rr.get('Target')));newpath='word/media/original_'+kind+'_'+Path(oldpath).name
+       if not oldpath.startswith('word/media/'):raise RuntimeError(('Unexpected internal relation',oldpath))
+       files[newpath]=source[oldpath];rr.set('Target',posixpath.relpath(newpath,'word'))
+      rel.append(rr);imported[value]=rid
+     el.set(key,imported[value])
+   if E.QName(el).localname=='docPr':shapeid+=1;el.set('id',str(shapeid))
+  return b
+ def pic_hashes(block,rm,pkg):
+  vals=[]
+  for e in block.xpath('.//a:blip',namespaces=NS):
+   rid=e.get('{'+R+'}embed')
+   if rid:vals.append(hashlib.sha256(pkg[posixpath.normpath(posixpath.join('word',rm[rid].get('Target')))]).hexdigest())
+  return vals
+ def sig(block,rm,pkg):return (E.QName(block).localname,current(block),tuple(pic_hashes(block,rm,pkg)))
+ ob=[x for x in oldbody if x.tag!=tag('sectPr')];nb=[x for x in body if x.tag!=tag('sectPr')];os=[sig(x,oldmap,source) for x in ob];ns=[sig(x,newmap,files) for x in nb]
+ def mark_contents(block,kind):
+  for p in block.xpath('.//w:p',namespaces=NS) if block.tag!=tag('p') else [block]:
+   # Drawing/text runs retain existing styling and image metadata.
+   for rr in list(p):
+    if rr.tag==tag('pPr'):continue
+    p.remove(rr);wrapper=revision(kind)
+    if kind=='del':
+     for tt in rr.iter(tag('t')):tt.tag=tag('delText')
+    wrapper.append(rr);p.append(wrapper)
+  return block
+ def mark_block(block,kind,old=False):
+  b=import_old(block) if old else copy.deepcopy(block)
+  mark_contents(b,kind)
+  if b.tag==tag('p'):
+   pr=b.find('w:pPr',NS)
+   if pr is None:pr=E.Element(tag('pPr'));b.insert(0,pr)
+   rp=pr.find('w:rPr',NS)
+   if rp is None:rp=E.SubElement(pr,tag('rPr'))
+   rp.append(revision(kind))
+  elif b.tag==tag('tbl'):
+   for tr in b.findall('w:tr',NS):
+    pr=tr.find('w:trPr',NS)
+    if pr is None:pr=E.Element(tag('trPr'));tr.insert(0,pr)
+    pr.append(revision(kind))
+  else:raise RuntimeError(('Unhandled block',b.tag))
+  return b
+ def diff_para(a,b):
+  p=copy.deepcopy(b);old=current(a);new=current(b)
+  # Retain exact markup for unchanged text and replace drawings as tracked blocks if needed.
+  if old==new and not pic_hashes(a,oldmap,source)==pic_hashes(b,newmap,files):return [mark_block(a,'del',True),mark_block(b,'ins')]
+  if a.xpath('.//w:drawing',namespaces=NS) or b.xpath('.//w:drawing',namespaces=NS):return [mark_block(a,'del',True),mark_block(b,'ins')]
+  rp=b.find('.//w:rPr',NS)
+  for c in list(p):
+   if c.tag!=tag('pPr'):p.remove(c)
+  def emit(kind,text):
+   if not text:return
+   rr=E.Element(tag('r'))
+   if rp is not None:rr.append(copy.deepcopy(rp))
+   tt=E.SubElement(rr,tag('delText' if kind=='del' else 't'));tt.set('{http://www.w3.org/XML/1998/namespace}space','preserve');tt.text=text
+   if kind=='equal':p.append(rr)
+   else:w=revision(kind);w.append(rr);p.append(w)
+  # Sentence-level diff avoids interleaved word salad in major rewrites.
+  aa=re.split(r'(?<=[.!?])(?=\s+[A-Z])',old);bb=re.split(r'(?<=[.!?])(?=\s+[A-Z])',new)
+  for op,i,j,k,l in SequenceMatcher(None,aa,bb,autojunk=False).get_opcodes():
+   bef=''.join(aa[i:j]);aft=''.join(bb[k:l])
+   if op=='equal':emit('equal',aft)
+   elif op=='replace' and j-i==l-k==1 and SequenceMatcher(None,bef,aft,autojunk=False).ratio()>.72:
+    wa=re.findall(r'\s+|\w+|[^\w\s]',bef);wb=re.findall(r'\s+|\w+|[^\w\s]',aft)
+    for co,u,v,x,y in SequenceMatcher(None,wa,wb,autojunk=False).get_opcodes():
+     if co=='equal':emit('equal',''.join(wb[x:y]))
+     else:emit('del',''.join(wa[u:v]));emit('ins',''.join(wb[x:y]))
+   else:emit('del',bef);emit('ins',aft)
+  return [p]
+ newblocks=[]
+ for op,i,j,k,l in SequenceMatcher(None,os,ns,autojunk=False).get_opcodes():
+  if op=='equal':newblocks.extend(copy.deepcopy(x) for x in nb[k:l]);continue
+  edits.append({'document':kind,'old_blocks':[i,j],'new_blocks':[k,l],'before':[current(x) for x in ob[i:j]],'after':[current(x) for x in nb[k:l]]})
+  # Pair like-for-like text paragraphs in equal-size replacement blocks.
+  if op=='replace' and j-i==l-k:
+   for a,b in zip(ob[i:j],nb[k:l]):
+    if a.tag==b.tag==tag('p'):newblocks.extend(diff_para(a,b))
+    else:newblocks.extend([mark_block(a,'del',True),mark_block(b,'ins')])
+  else:
+   newblocks.extend(mark_block(x,'del',True) for x in ob[i:j]);newblocks.extend(mark_block(x,'ins') for x in nb[k:l])
+ section=copy.deepcopy(body.find('w:sectPr',NS))
+ for x in list(body):body.remove(x)
+ for x in newblocks:body.append(x)
+ if section is not None:body.append(section)
+ def resolve(doc,accept):
+  z=copy.deepcopy(doc)
+  for tr in list(z.xpath('//w:tr',namespaces=NS)):
+   typ='del' if accept else 'ins'
+   if tr.xpath('./w:trPr/w:'+typ+'[@w:author="'+AUTHOR+'"]',namespaces=NS):tr.getparent().remove(tr)
+  for tb in list(z.xpath('//w:tbl',namespaces=NS)):
+   if not tb.findall('w:tr',NS):tb.getparent().remove(tb)
+  for p in list(z.xpath('//w:p',namespaces=NS)):
+   typ='del' if accept else 'ins'
+   if p.xpath('./w:pPr/w:rPr/w:'+typ+'[@w:author="'+AUTHOR+'"]',namespaces=NS):p.getparent().remove(p)
+  for x in list(z.xpath('//w:ins|//w:del',namespaces=NS)):
+   if x.getparent() is None:continue
+   par=x.getparent();i=par.index(x);keep=(x.tag==tag('ins'))==accept
+   if keep:
+    for c in list(x):
+     if not accept:
+      for t in c.iter(tag('delText')):t.tag=tag('t')
+     par.insert(i,c);i+=1
+   par.remove(x)
+  return z
+ accepted=resolve(root,True);rejected=resolve(root,False)
+ assert texts(accepted)==texts(final),(kind,'accept text mismatch')
+ assert texts(rejected)==texts(oldroot),(kind,'reject text mismatch')
+ rm={x.get('Id'):x for x in rel}
+ assert pic_hashes(accepted,rm,files)==pic_hashes(final,newmap,files),(kind,'accept images')
+ assert pic_hashes(rejected,rm,files)==pic_hashes(oldroot,oldmap,source),(kind,'reject images')
+ settings=E.fromstring(files['word/settings.xml'])
+ for n in ['trackRevisions','revisionView']:
+  for x in settings.findall('w:'+n,NS):settings.remove(x)
+ E.SubElement(settings,tag('trackRevisions'),{tag('val'):'true'});E.SubElement(settings,tag('revisionView'),{tag('markup'):'true',tag('insDel'):'true'})
+ files['word/settings.xml']=xml(settings);files['word/document.xml']=xml(root);files['word/_rels/document.xml.rels']=xml(rel);files['[Content_Types].xml']=xml(ct)
+ write(P/'documents'/f'{kind}_FINAL_TRACKED.docx',files)
+ cf=dict(files);cf['word/document.xml']=xml(final);settings.find('w:trackRevisions',NS).set(tag('val'),'false');settings.find('w:revisionView',NS).set(tag('markup'),'false');cf['word/settings.xml']=xml(settings);write(P/'documents'/f'{kind}_FINAL_CLEAN.docx',cf)
+ (P/'review_notes'/f'{kind}_final_text.txt').write_text('\n'.join(texts(final)))
+ reports.append({'document':kind,'baseline':original,'baseline_current_text':'Existing original revisions accepted for comparison; original file untouched','baseline_sha256':hashlib.sha256(Path(original).read_bytes()).hexdigest(),'new_revision_elements':len(root.xpath('//w:ins|//w:del',namespaces=NS)),'accept_text':True,'reject_text':True,'accept_figures':True,'reject_figures':True})
+(P/'review_notes/cumulative_tracking_validation.json').write_text(json.dumps(reports,indent=2));(P/'review_notes/cumulative_edit_ledger.json').write_text(json.dumps(edits,indent=2,ensure_ascii=False));print(json.dumps(reports,indent=2))

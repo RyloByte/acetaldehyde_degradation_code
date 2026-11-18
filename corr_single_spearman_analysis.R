@@ -15,7 +15,9 @@ dir.create(font_cache_dir, recursive = TRUE, showWarnings = FALSE)
 Sys.setenv(XDG_CACHE_HOME = font_cache_dir)
 options(bitmapType = "cairo")
 
-setwd("/home/ryan/Projects/PI/Clark/R-code/results/")
+repo_dir <- normalizePath(".", mustWork = TRUE)
+results_dir <- normalizePath("../results", mustWork = TRUE)
+setwd(results_dir)
 
 plot_family <- "Times New Roman"
 plot_text_size <- 26
@@ -48,7 +50,7 @@ save_plot_triplet <- function(path_stub, plot_obj, width, height, dpi = 300, lim
 # --------------------------------------------------------------------
 # Load and prepare data
 # --------------------------------------------------------------------
-client_ps <- readRDS("/home/ryan/Projects/PI/Clark/R-code/results/phyloseq_dump/phyloseq_rebuilt.rds")
+client_ps <- readRDS(file.path(results_dir, "phyloseq_dump", "phyloseq_rebuilt.rds"))
 set.seed(555)
 
 # Match alpha-diversity sample pruning
@@ -176,7 +178,7 @@ cat(sprintf("Kept taxa (union rule OR incubation): %d (rule=%d, incub=%d)\n",
 comm_candidates <- as.data.frame(t(as(object = phyloseq::otu_table(ps_filtered), Class = "matrix")))
 
 # Metadata alignment
-rate_meta <- read.table("../rate_metadata.tsv", header = TRUE, sep = "\t", quote = "", stringsAsFactors = FALSE)
+rate_meta <- read.table(file.path(repo_dir, "rate_metadata.tsv"), header = TRUE, sep = "\t", quote = "", stringsAsFactors = FALSE)
 meta <- as.data.frame(as.matrix(sample_data(ps_filtered_rule)))
 meta$sample.names <- rownames(meta)
 meta[is.na(meta)] <- "NM"
