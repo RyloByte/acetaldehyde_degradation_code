@@ -24,6 +24,7 @@ if [[ "$stage" == full || "$stage" == adjust ]]; then
 fi
 if [[ "$stage" == packet || "$stage" == full || "$stage" == adjust ]]; then
   # Requires the saved latest clean v3/v4 documents and verified analysis outputs.
+  "$clark_r" revision_2026-11-18/scripts/restyle_figures.R
   python revision_2026-11-18/scripts/build_submission_packet.py
   python revision_2026-11-18/scripts/package_figures_tables.py
   python revision_2026-11-18/scripts/package_tables_xlsx.py

@@ -50,13 +50,29 @@ def prepare(root,kind):
     p.getparent().remove(p);continue
   if kind=='Supplement':
    n=n.replace('supplied as tab-delimited files in outputs/.','supplied as tab-delimited files in the submission packet tables/ directory.').replace('figures/Figure_S6_family_trajectories.pdf','figures/Figure_S6.pdf')
+  if n.startswith('Figure 9.') or n.startswith('Figure S6.'):
+   n+=' Red denotes an increase and grey a decrease in relative abundance from WT to T3; colour does not encode statistical significance.'
   if n!=s:settext(p,n)
+ return root
+
+def refresh_figure_images(files,root,kind):
+ from PIL import Image
+ import io
+ mapping={'Main':{'rId14':'Figure_5_environmental_phyla','rId15':'Figure_6_Tide_Flow','rId16':'Figure_6_Site','rId17':'Figure_6_Season','rId18':'Figure_7_incubation_phyla','rId19':'Figure_8_incubation_orders','rId20':'Figure_9_descriptive_trajectories','rId21':'Figure_10_descriptive_CLR'},'Supplement':{'rId7':'Figure_S2_Tide_Flow_Observed','rId8':'Figure_S2_Tide_Flow_Shannon','rId9':'Figure_S2_Tide_Flow_Faith_PD','rId10':'Figure_S2_Site_Observed','rId11':'Figure_S2_Site_Shannon','rId12':'Figure_S2_Site_Faith_PD','rId13':'Figure_S2_Season_Observed','rId14':'Figure_S2_Season_Shannon','rId15':'Figure_S2_Season_Faith_PD','rId16':'Figure_S3_environmental_sensitivity','rId17':'Figure_S4_all_incubation','rId18':'Figure_S5_candidate_sensitivity','rIdRevisionFamily':'Figure_S6_family_trajectories'}}.get(kind,{})
+ rel={r.get('Id'):r.get('Target') for r in E.fromstring(files['word/_rels/document.xml.rels'])}
+ for rid,name in mapping.items():
+  data=(D/'figures'/(name+'.png')).read_bytes();files[posixpath.normpath(posixpath.join('word',rel[rid]))]=data
+  im=Image.open(io.BytesIO(data));iw,ih=im.size
+  for blip in root.xpath('.//a:blip[@r:embed="'+rid+'"]',namespaces=NS):
+   for draw in blip.xpath('ancestor::w:drawing',namespaces=NS):
+    ext=draw.xpath('.//*[local-name()="extent"]',namespaces=NS);cx=min(int(ext[0].get('cx')),int(6.3*914400),int(7.5*914400*iw/ih));cy=int(cx*ih/iw)
+    for e in draw.xpath('.//*[local-name()="extent"]|.//a:xfrm/a:ext',namespaces=NS):e.set('cx',str(cx));e.set('cy',str(cy))
  return root
 
 def texts(root):return [current(p) for p in root.xpath('//w:body//w:p',namespaces=NS)]
 reports=[];edits=[]
 for original,finalname,kind in [('Acetaldhyderevtrackchangesv2.docx','Acetaldehyde_manuscript_v4_CLEAN.docx','Main'),('Response to Reviewersv2.docx','Response_to_Reviewers_v3_CLEAN.docx','Response'),('Supporting Informationacetaldehydebiolv3.docx','Supporting_Information_v4_CLEAN.docx','Supplement')]:
- source=read(Path(original));files=read(D/'documents'/finalname);oldroot=accept_original(E.fromstring(source['word/document.xml']));final=prepare(accept_original(E.fromstring(files['word/document.xml'])),kind);root=copy.deepcopy(final);body=root.find('w:body',NS);oldbody=oldroot.find('w:body',NS)
+ source=read(Path(original));files=read(D/'documents'/finalname);oldroot=accept_original(E.fromstring(source['word/document.xml']));final=prepare(accept_original(E.fromstring(files['word/document.xml'])),kind);final=refresh_figure_images(files,final,kind);root=copy.deepcopy(final);body=root.find('w:body',NS);oldbody=oldroot.find('w:body',NS)
  rel=E.fromstring(files['word/_rels/document.xml.rels']);oldrel=E.fromstring(source['word/_rels/document.xml.rels']);oldmap={x.get('Id'):x for x in oldrel};newmap={x.get('Id'):x for x in rel};ct=E.fromstring(files['[Content_Types].xml']);sct=E.fromstring(source['[Content_Types].xml']);ctns='http://schemas.openxmlformats.org/package/2006/content-types'
  for x in sct:
   if E.QName(x).localname=='Default' and not any(y.get('Extension')==x.get('Extension') for y in ct):ct.append(copy.deepcopy(x))
