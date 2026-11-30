@@ -33,6 +33,8 @@ def settext(p,s):
 def prepare(root,kind):
  for p in root.xpath('//w:body//w:p',namespaces=NS):
   s=current(p);n=s
+  if kind in ['Main','Supplement'] and n=='Acetaldehyde uptake and bacterial community patterns in a Southern California estuary':
+   n='Acetaldehyde uptake in a Southern California estuary: correlation with microbial community structure'
   if kind=='Main':
    n=n.replace('The source manuscript reports twice-daily acetaldehyde additions','The experiment used twice-daily acetaldehyde additions')
    n=n.replace('The available sequence records contain one profile per time point; technical replication and whether baseline sampling preceded the first addition require confirmation from the laboratory record.','The available sequence records contain one profile per time point. The exact baseline sampling order relative to the first addition is not documented.')
@@ -198,6 +200,11 @@ for original,finalname,kind in [('Acetaldhyderevtrackchangesv2.docx','Acetaldehy
  rm={x.get('Id'):x for x in rel}
  assert pic_hashes(accepted,rm,files)==pic_hashes(final,newmap,files),(kind,'accept images')
  assert pic_hashes(rejected,rm,files)==pic_hashes(oldroot,oldmap,source),(kind,'reject images')
+ # Preserve the collaborators' original title markup verbatim, including Warren's uptake edit.
+ if kind=='Main':
+  original_title=E.fromstring(source['word/document.xml']).find('w:body/w:p',NS)
+  title=root.find('w:body/w:p',NS);title.getparent().replace(title,copy.deepcopy(original_title))
+  assert current(root.find('w:body/w:p',NS))==current(final.find('w:body/w:p',NS))
  settings=E.fromstring(files['word/settings.xml'])
  for n in ['trackRevisions','revisionView']:
   for x in settings.findall('w:'+n,NS):settings.remove(x)
