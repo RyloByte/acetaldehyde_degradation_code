@@ -31,6 +31,17 @@ def settext(p,s):
  rr=E.SubElement(p,tag('r'));tt=E.SubElement(rr,tag('t'));tt.set('{http://www.w3.org/XML/1998/namespace}space','preserve');tt.text=s
 
 def prepare(root,kind):
+ source_name={'Main':'Acetaldhyderevtrackchangesv2.docx','Response':'Response to Reviewersv2.docx','Supplement':'Supporting Informationacetaldehydebiolv3.docx'}[kind]
+ original=E.fromstring(read(Path(source_name))['word/document.xml'])
+ original_ps=original.xpath('//w:body//w:p',namespaces=NS)
+ ps=root.xpath('//w:body//w:p',namespaces=NS)
+ # Already-completed collaborator responses and non-ASV background/formatting stay as supplied.
+ if kind=='Response':
+  for i in [8,40,41,69,74,77]:settext(ps[i],current(original_ps[i]))
+ if kind=='Main':
+  for i in [50,350,358,452,470]:settext(ps[i],current(original_ps[i]))
+  intro=current(original_ps[343]).split('Across the 62 samples')[0]
+  if intro and not current(ps[343]).startswith(intro):settext(ps[343],intro+current(ps[343]))
  for p in root.xpath('//w:body//w:p',namespaces=NS):
   s=current(p);n=s
   if kind in ['Main','Supplement'] and n=='Acetaldehyde uptake and bacterial community patterns in a Southern California estuary':
@@ -74,7 +85,31 @@ def refresh_figure_images(files,root,kind):
 def texts(root):return [current(p) for p in root.xpath('//w:body//w:p',namespaces=NS)]
 reports=[];edits=[]
 for original,finalname,kind in [('Acetaldhyderevtrackchangesv2.docx','Acetaldehyde_manuscript_v4_CLEAN.docx','Main'),('Response to Reviewersv2.docx','Response_to_Reviewers_v3_CLEAN.docx','Response'),('Supporting Informationacetaldehydebiolv3.docx','Supporting_Information_v4_CLEAN.docx','Supplement')]:
- source=read(Path(original));files=read(D/'documents'/finalname);oldroot=accept_original(E.fromstring(source['word/document.xml']));final=prepare(accept_original(E.fromstring(files['word/document.xml'])),kind);final=refresh_figure_images(files,final,kind);root=copy.deepcopy(final);body=root.find('w:body',NS);oldbody=oldroot.find('w:body',NS)
+ source=read(Path(original));files=read(D/'documents'/finalname);source_raw=E.fromstring(source['word/document.xml']);oldroot=accept_original(source_raw);final=prepare(accept_original(E.fromstring(files['word/document.xml'])),kind);final=refresh_figure_images(files,final,kind);root=copy.deepcopy(final);body=root.find('w:body',NS);oldbody=oldroot.find('w:body',NS)
+ # New text inherits the source paragraph's typography, not the default document font.
+ if kind in ['Main','Response']:
+  oldps=oldroot.xpath('//w:body//w:p',namespaces=NS);newps=final.xpath('//w:body//w:p',namespaces=NS)
+  for op,np in zip(oldps,newps):
+   if current(op)==current(np):continue
+   candidates=op.xpath('.//w:r[w:rPr/w:rFonts]',namespaces=NS)
+   if not candidates:continue
+   dominant=max(candidates,key=lambda r:len(current(r)));fontpr=dominant.find('w:rPr',NS)
+   for nr in np.xpath('.//w:r',namespaces=NS):
+    pr=nr.find('w:rPr',NS)
+    if pr is None:pr=E.Element(tag('rPr'));nr.insert(0,pr)
+    for name in ['rFonts','sz','szCs']:
+     sourceprop=fontpr.find('w:'+name,NS)
+     if sourceprop is not None:
+      for prior in pr.findall('w:'+name,NS):pr.remove(prior)
+      pr.append(copy.deepcopy(sourceprop))
+  root=copy.deepcopy(final);body=root.find('w:body',NS)
+ # Enforce the explicitly scoped main/response paragraph allowlists before tracking.
+ allowed_main={19,25,28,41,43,46,48,293,301,302,305,307,314,317,318,321,325,327,328,330,333,336,343,349,353,354,355,356,357,361}
+ allowed_response={4,5,6,15,16,23,24,25,26,27,28,31,34,58,60,71,76,83}
+ if kind in ['Main','Response']:
+  before=texts(oldroot);after=texts(final);assert len(before)==len(after)
+  changed={i for i,(a,b) in enumerate(zip(before,after)) if a!=b}
+  assert changed <= (allowed_main if kind=='Main' else allowed_response),(kind,'Out-of-scope edit',changed)
  rel=E.fromstring(files['word/_rels/document.xml.rels']);oldrel=E.fromstring(source['word/_rels/document.xml.rels']);oldmap={x.get('Id'):x for x in oldrel};newmap={x.get('Id'):x for x in rel};ct=E.fromstring(files['[Content_Types].xml']);sct=E.fromstring(source['[Content_Types].xml']);ctns='http://schemas.openxmlformats.org/package/2006/content-types'
  for x in sct:
   if E.QName(x).localname=='Default' and not any(y.get('Extension')==x.get('Extension') for y in ct):ct.append(copy.deepcopy(x))
@@ -106,6 +141,9 @@ for original,finalname,kind in [('Acetaldhyderevtrackchangesv2.docx','Acetaldehy
   return vals
  def sig(block,rm,pkg):return (E.QName(block).localname,current(block),tuple(pic_hashes(block,rm,pkg)))
  ob=[x for x in oldbody if x.tag!=tag('sectPr')];nb=[x for x in body if x.tag!=tag('sectPr')];os=[sig(x,oldmap,source) for x in ob];ns=[sig(x,newmap,files) for x in nb]
+ raw_blocks=[x for x in source_raw.find('w:body',NS) if x.tag!=tag('sectPr')]
+ assert len(raw_blocks)==len(ob),'Original block mapping changed'
+ raw_by_id={id(x):y for x,y in zip(ob,raw_blocks)}
  def mark_contents(block,kind):
   for p in block.xpath('.//w:p',namespaces=NS) if block.tag!=tag('p') else [block]:
    # Drawing/text runs retain existing styling and image metadata.
@@ -113,11 +151,13 @@ for original,finalname,kind in [('Acetaldhyderevtrackchangesv2.docx','Acetaldehy
     if rr.tag==tag('pPr'):continue
     p.remove(rr);wrapper=revision(kind)
     if kind=='del':
-     for tt in rr.iter(tag('t')):tt.tag=tag('delText')
+     for tt in rr.iter(tag('t')):
+      # Do not alter the collaborator's original tracked payload.
+      if not tt.xpath('ancestor::*[@w:author]',namespaces=NS):tt.tag=tag('delText')
     wrapper.append(rr);p.append(wrapper)
   return block
  def mark_block(block,kind,old=False):
-  b=import_old(block) if old else copy.deepcopy(block)
+  b=import_old(raw_by_id.get(id(block),block)) if old else copy.deepcopy(block)
   mark_contents(b,kind)
   if b.tag==tag('p'):
    pr=b.find('w:pPr',NS)
@@ -134,6 +174,7 @@ for original,finalname,kind in [('Acetaldhyderevtrackchangesv2.docx','Acetaldehy
   return b
  def diff_para(a,b):
   p=copy.deepcopy(b);old=current(a);new=current(b)
+  if raw_by_id[id(a)].xpath('.//*[@w:author]',namespaces=NS):return [mark_block(a,'del',True),mark_block(b,'ins')]
   # Retain exact markup for unchanged text and replace drawings as tracked blocks if needed.
   if old==new and not pic_hashes(a,oldmap,source)==pic_hashes(b,newmap,files):return [mark_block(a,'del',True),mark_block(b,'ins')]
   if a.xpath('.//w:drawing',namespaces=NS) or b.xpath('.//w:drawing',namespaces=NS):return [mark_block(a,'del',True),mark_block(b,'ins')]
@@ -161,7 +202,7 @@ for original,finalname,kind in [('Acetaldhyderevtrackchangesv2.docx','Acetaldehy
   return [p]
  newblocks=[]
  for op,i,j,k,l in SequenceMatcher(None,os,ns,autojunk=False).get_opcodes():
-  if op=='equal':newblocks.extend(copy.deepcopy(x) for x in nb[k:l]);continue
+  if op=='equal':newblocks.extend(import_old(raw_by_id[id(x)]) for x in ob[i:j]);continue
   edits.append({'document':kind,'old_blocks':[i,j],'new_blocks':[k,l],'before':[current(x) for x in ob[i:j]],'after':[current(x) for x in nb[k:l]]})
   # Pair like-for-like text paragraphs in equal-size replacement blocks.
   if op=='replace' and j-i==l-k:
@@ -184,27 +225,30 @@ for original,finalname,kind in [('Acetaldhyderevtrackchangesv2.docx','Acetaldehy
   for p in list(z.xpath('//w:p',namespaces=NS)):
    typ='del' if accept else 'ins'
    if p.xpath('./w:pPr/w:rPr/w:'+typ+'[@w:author="'+AUTHOR+'"]',namespaces=NS):p.getparent().remove(p)
-  for x in list(z.xpath('//w:ins|//w:del',namespaces=NS)):
+  for x in list(z.xpath('//w:ins[@w:author="'+AUTHOR+'"]|//w:del[@w:author="'+AUTHOR+'"]',namespaces=NS)):
    if x.getparent() is None:continue
    par=x.getparent();i=par.index(x);keep=(x.tag==tag('ins'))==accept
    if keep:
     for c in list(x):
      if not accept:
-      for t in c.iter(tag('delText')):t.tag=tag('t')
+      for t in c.iter(tag('delText')):
+       if not t.xpath('ancestor::*[@w:author and @w:author!="'+AUTHOR+'"]',namespaces=NS):t.tag=tag('t')
      par.insert(i,c);i+=1
    par.remove(x)
   return z
- accepted=resolve(root,True);rejected=resolve(root,False)
+ accepted=accept_original(resolve(root,True));rejected=accept_original(resolve(root,False))
  assert texts(accepted)==texts(final),(kind,'accept text mismatch')
  assert texts(rejected)==texts(oldroot),(kind,'reject text mismatch')
  rm={x.get('Id'):x for x in rel}
  assert pic_hashes(accepted,rm,files)==pic_hashes(final,newmap,files),(kind,'accept images')
  assert pic_hashes(rejected,rm,files)==pic_hashes(oldroot,oldmap,source),(kind,'reject images')
- # Preserve the collaborators' original title markup verbatim, including Warren's uptake edit.
- if kind=='Main':
-  original_title=E.fromstring(source['word/document.xml']).find('w:body/w:p',NS)
-  title=root.find('w:body/w:p',NS);title.getparent().replace(title,copy.deepcopy(original_title))
-  assert current(root.find('w:body/w:p',NS))==current(final.find('w:body/w:p',NS))
+ from collections import Counter
+ def revision_payload(x):
+  return (x.tag,tuple(sorted(x.attrib.items())),x.text,tuple(revision_payload(c) for c in x))
+ def collaborator_records(doc):
+  return Counter(revision_payload(x) for x in doc.xpath('//*[@w:author]',namespaces=NS) if x.get(tag('author'))!=AUTHOR)
+ expected_records=collaborator_records(source_raw);actual_records=collaborator_records(root)
+ assert expected_records==actual_records,(kind,'Collaborator revision records changed',expected_records-actual_records,actual_records-expected_records)
  settings=E.fromstring(files['word/settings.xml'])
  for n in ['trackRevisions','revisionView']:
   for x in settings.findall('w:'+n,NS):settings.remove(x)
@@ -213,5 +257,5 @@ for original,finalname,kind in [('Acetaldhyderevtrackchangesv2.docx','Acetaldehy
  write(P/'documents'/f'{kind}_FINAL_TRACKED.docx',files)
  cf=dict(files);cf['word/document.xml']=xml(final);settings.find('w:trackRevisions',NS).set(tag('val'),'false');settings.find('w:revisionView',NS).set(tag('markup'),'false');cf['word/settings.xml']=xml(settings);write(P/'documents'/f'{kind}_FINAL_CLEAN.docx',cf)
  (P/'review_notes'/f'{kind}_final_text.txt').write_text('\n'.join(texts(final)))
- reports.append({'document':kind,'baseline':original,'baseline_current_text':'Existing original revisions accepted for comparison; original file untouched','baseline_sha256':hashlib.sha256(Path(original).read_bytes()).hexdigest(),'new_revision_elements':len(root.xpath('//w:ins|//w:del',namespaces=NS)),'accept_text':True,'reject_text':True,'accept_figures':True,'reject_figures':True})
+ reports.append({'document':kind,'baseline':original,'baseline_current_text':'Original current text used for comparison; ALL collaborator revision records retained in tracked file','collaborator_revision_records_preserved':sum(expected_records.values()),'collaborator_revision_payloads_verified':True,'baseline_sha256':hashlib.sha256(Path(original).read_bytes()).hexdigest(),'new_revision_elements':len(root.xpath('//w:ins|//w:del',namespaces=NS)),'accept_text':True,'reject_text':True,'accept_figures':True,'reject_figures':True})
 (P/'review_notes/cumulative_tracking_validation.json').write_text(json.dumps(reports,indent=2));(P/'review_notes/cumulative_edit_ledger.json').write_text(json.dumps(edits,indent=2,ensure_ascii=False));print(json.dumps(reports,indent=2))
