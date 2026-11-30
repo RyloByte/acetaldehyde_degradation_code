@@ -3,8 +3,14 @@ from zipfile import ZipFile,ZIP_DEFLATED
 from lxml import etree as E
 from difflib import SequenceMatcher
 from datetime import datetime,timezone
-import copy,json,re,hashlib,posixpath,csv,shutil
-D=Path('revision_2026-11-18');P=D/'submission_packet';W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';REL='http://schemas.openxmlformats.org/package/2006/relationships';NS={'w':W,'r':R,'a':'http://schemas.openxmlformats.org/drawingml/2006/main'};AUTHOR='ASV revision';STAMP=datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')
+import copy,json,re,hashlib,posixpath,csv,shutil,argparse
+parser=argparse.ArgumentParser(description='Build cumulative tracked and clean documents, preserving collaborator revisions.')
+parser.add_argument('--source-revision',type=Path,default=Path('revision_2026-11-18'))
+parser.add_argument('--packet-dir',type=Path)
+parser.add_argument('--originals-dir',type=Path,default=Path('.'))
+args=parser.parse_args()
+D=args.source_revision;P=args.packet_dir or D/'submission_packet';ORIGINALS=args.originals_dir
+W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';REL='http://schemas.openxmlformats.org/package/2006/relationships';NS={'w':W,'r':R,'a':'http://schemas.openxmlformats.org/drawingml/2006/main'};AUTHOR='ASV revision';STAMP=datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')
 def tag(n):return '{'+W+'}'+n
 def xml(x):return E.tostring(x,xml_declaration=True,encoding='UTF-8',standalone=True)
 def read(p):
@@ -32,7 +38,7 @@ def settext(p,s):
 
 def prepare(root,kind):
  source_name={'Main':'Acetaldhyderevtrackchangesv2.docx','Response':'Response to Reviewersv2.docx','Supplement':'Supporting Informationacetaldehydebiolv3.docx'}[kind]
- original=E.fromstring(read(Path(source_name))['word/document.xml'])
+ original=E.fromstring(read(ORIGINALS/source_name)['word/document.xml'])
  original_ps=original.xpath('//w:body//w:p',namespaces=NS)
  ps=root.xpath('//w:body//w:p',namespaces=NS)
  # Already-completed collaborator responses and non-ASV background/formatting stay as supplied.
@@ -47,6 +53,8 @@ def prepare(root,kind):
   if kind in ['Main','Supplement'] and n=='Acetaldehyde uptake and bacterial community patterns in a Southern California estuary':
    n='Acetaldehyde uptake in a Southern California estuary: correlation with microbial community structure'
   if kind=='Main':
+   if n.startswith('Figure 5.'):
+    n=n.replace('Sample identifiers permit cross-reference to Table S5 and the full metadata export.','Bars are labelled by collection date and grouped by site; Table S5 links the 62 uptake-matched samples to their sample identifiers.')
    n=n.replace('The source manuscript reports twice-daily acetaldehyde additions','The experiment used twice-daily acetaldehyde additions')
    n=n.replace('The available sequence records contain one profile per time point; technical replication and whether baseline sampling preceded the first addition require confirmation from the laboratory record.','The available sequence records contain one profile per time point. The exact baseline sampling order relative to the first addition is not documented.')
    n=n.replace('The horizontal axis uses reported elapsed days 0, 1, 2, and 5; timing remains to be confirmed against laboratory records.','The horizontal axis uses the author-reported elapsed days 0, 1, 2, and 5.')
@@ -85,7 +93,7 @@ def refresh_figure_images(files,root,kind):
 def texts(root):return [current(p) for p in root.xpath('//w:body//w:p',namespaces=NS)]
 reports=[];edits=[]
 for original,finalname,kind in [('Acetaldhyderevtrackchangesv2.docx','Acetaldehyde_manuscript_v4_CLEAN.docx','Main'),('Response to Reviewersv2.docx','Response_to_Reviewers_v3_CLEAN.docx','Response'),('Supporting Informationacetaldehydebiolv3.docx','Supporting_Information_v4_CLEAN.docx','Supplement')]:
- source=read(Path(original));files=read(D/'documents'/finalname);source_raw=E.fromstring(source['word/document.xml']);oldroot=accept_original(source_raw);final=prepare(accept_original(E.fromstring(files['word/document.xml'])),kind);final=refresh_figure_images(files,final,kind);root=copy.deepcopy(final);body=root.find('w:body',NS);oldbody=oldroot.find('w:body',NS)
+ source=read(ORIGINALS/original);files=read(D/'documents'/finalname);source_raw=E.fromstring(source['word/document.xml']);oldroot=accept_original(source_raw);final=prepare(accept_original(E.fromstring(files['word/document.xml'])),kind);final=refresh_figure_images(files,final,kind);root=copy.deepcopy(final);body=root.find('w:body',NS);oldbody=oldroot.find('w:body',NS)
  # New text inherits the source paragraph's typography, not the default document font.
  if kind in ['Main','Response']:
   oldps=oldroot.xpath('//w:body//w:p',namespaces=NS);newps=final.xpath('//w:body//w:p',namespaces=NS)
@@ -257,5 +265,5 @@ for original,finalname,kind in [('Acetaldhyderevtrackchangesv2.docx','Acetaldehy
  write(P/'documents'/f'{kind}_FINAL_TRACKED.docx',files)
  cf=dict(files);cf['word/document.xml']=xml(final);settings.find('w:trackRevisions',NS).set(tag('val'),'false');settings.find('w:revisionView',NS).set(tag('markup'),'false');cf['word/settings.xml']=xml(settings);write(P/'documents'/f'{kind}_FINAL_CLEAN.docx',cf)
  (P/'review_notes'/f'{kind}_final_text.txt').write_text('\n'.join(texts(final)))
- reports.append({'document':kind,'baseline':original,'baseline_current_text':'Original current text used for comparison; ALL collaborator revision records retained in tracked file','collaborator_revision_records_preserved':sum(expected_records.values()),'collaborator_revision_payloads_verified':True,'baseline_sha256':hashlib.sha256(Path(original).read_bytes()).hexdigest(),'new_revision_elements':len(root.xpath('//w:ins|//w:del',namespaces=NS)),'accept_text':True,'reject_text':True,'accept_figures':True,'reject_figures':True})
+ reports.append({'document':kind,'baseline':original,'baseline_current_text':'Original current text used for comparison; ALL collaborator revision records retained in tracked file','collaborator_revision_records_preserved':sum(expected_records.values()),'collaborator_revision_payloads_verified':True,'baseline_sha256':hashlib.sha256((ORIGINALS/original).read_bytes()).hexdigest(),'new_revision_elements':len(root.xpath('//w:ins|//w:del',namespaces=NS)),'accept_text':True,'reject_text':True,'accept_figures':True,'reject_figures':True})
 (P/'review_notes/cumulative_tracking_validation.json').write_text(json.dumps(reports,indent=2));(P/'review_notes/cumulative_edit_ledger.json').write_text(json.dumps(edits,indent=2,ensure_ascii=False));print(json.dumps(reports,indent=2))

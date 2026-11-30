@@ -38,4 +38,17 @@ Incubation trajectories are descriptive observations from one bottle without an 
 
 `build_submission_packet.py` compares final text, figures and tables directly with the current text of the original v2 main/response documents. The original supplied supplement is v3, not v2. The original current text is used for comparisons, while ALL pre-existing collaborator revision records are retained in the tracked files. Superseded marked paragraphs remain under new deletions alongside inserted replacements. Original files are untouched. New revisions are native Word revisions. Assertions verify every original collaborator revision payload, enforce the reviewed main/response paragraph scope, and check acceptance/rejection of our edits against revised/original current text and figure content. Supplement table row changes are tracked, and all other cumulative text edits are included.
 
-The latest local packet is `revision_2026-11-18/submission_packet/`. It includes review notes identifying coauthor tasks still required before journal submission. The label FINAL identifies the consolidated review packet, not a claim that unfinished chemistry responses have been resolved.
+The latest reviewed local packet is `revision_2026-11-30/submission_packet/`. The earlier 18 November packet remains unchanged as a previous delivery. It includes review notes identifying coauthor tasks still required before journal submission. The label FINAL identifies the consolidated review packet, not a claim that unfinished chemistry responses have been resolved.
+
+## Fresh review snapshot (30 November)
+
+The fresh revision directory contains exact original documents, a frozen analysis/document-input snapshot, scripts, audit records and its own submission packet. The new audit compares collaborator revision payloads, accept/reject text, scope, chemistry tables/figure sources, frozen data/figure hashes, workbook cells and key manuscript values. It does not rerun the scientific models. Figure 5's caption now describes its collection-date labels.
+
+Build the new document copies from the frozen inputs:
+
+```bash
+python revision_2026-11-18/scripts/build_submission_packet.py --source-revision ../revision_2026-11-30/analysis_snapshot --packet-dir ../revision_2026-11-30/submission_packet --originals-dir ../revision_2026-11-30/originals
+python revision_2026-11-30/scripts/review_fresh_packet.py ../revision_2026-11-30
+```
+
+These commands run from the repository checkout. The existing packet stage keeps its original default paths; use the explicit arguments above for the fresh directory. PDF rendering and archive/manifests are delivery steps performed after rebuilding. The fresh audit requires its frozen-input hash record and previous scope record, supplied in the revision directory's `audit/`. Historical analysis scripts retain their recorded workspace paths. `FRESH_REVIEW_REPORT.txt` distinguishes current status from the older coauthor punch list.
