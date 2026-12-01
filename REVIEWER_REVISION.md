@@ -52,3 +52,5 @@ python revision_2026-11-30/scripts/review_fresh_packet.py ../revision_2026-11-30
 ```
 
 These commands run from the repository checkout. The existing packet stage keeps its original default paths; use the explicit arguments above for the fresh directory. PDF rendering and archive/manifests are delivery steps performed after rebuilding. The fresh audit requires its frozen-input hash record and previous scope record, supplied in the revision directory's `audit/`. Historical analysis scripts retain their recorded workspace paths. `FRESH_REVIEW_REPORT.txt` distinguishes current status from the older coauthor punch list.
+
+The publication-narrative pass removes analysis revision history from current main/supplement text while retaining methods, results and limitations. `publication_narrative.py` applies the scoped wording changes during packet builds; the packet audit verifies this expected text and preservation of collaborator revisions. The Figure 9 response cross-reference is aligned with the current caption.

@@ -2,6 +2,7 @@
 from pathlib import Path
 from zipfile import ZipFile
 from collections import Counter
+from publication_narrative import publication_text
 from lxml import etree as E
 import argparse, copy, csv, hashlib, json, math, posixpath
 ap=argparse.ArgumentParser();ap.add_argument('revision',type=Path);args=ap.parse_args()
@@ -52,6 +53,7 @@ for kind,name in sources.items():
  a=readxml(original);b=readxml(tracked);c=readxml(clean)
  expected=previous[kind][:]
  if kind=='Main':expected[305]=expected[305].replace('Sample identifiers permit cross-reference to Table S5 and the full metadata export.','Bars are labelled by collection date and grouped by site; Table S5 links the 62 uptake-matched samples to their sample identifiers.')
+ expected=[publication_text(kind,t) for t in expected]
  assert paragraphs(c)==expected,(kind,'Unexpected change since previous delivery')
  accepted=resolve_asv(b,True);rejected=resolve_asv(b,False)
  assert paragraphs(accepted)==paragraphs(c),(kind,'Acceptance mismatch')
@@ -78,7 +80,7 @@ for kind,name in sources.items():
    if x!=y:
     changed.append(i);prior=oldscope[(kind,i)]
     assert prior['original_current_text']==x
-    if (kind,i)!=('Main',305):assert prior['revised_current_text']==y
+    if (kind,i)!=('Main',305):assert publication_text(kind,prior['revised_current_text'])==y
     scope.append([kind,i,prior['request_basis'],x,y])
  assert paragraphs(c)[0]==paragraphs(a)[0] if kind=='Main' else True
  report['documents'].append({'document':kind,'original_sha256':digest(original),'original_revision_records':sum(sum(v.values()) for v in records(original).values()),'all_original_revision_payloads_preserved':True,'accept_reject_text_verified':True,'changed_paragraphs':changed})

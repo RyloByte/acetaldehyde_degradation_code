@@ -4,6 +4,7 @@ from lxml import etree as E
 from difflib import SequenceMatcher
 from datetime import datetime,timezone
 import copy,json,re,hashlib,posixpath,csv,shutil,argparse
+from publication_narrative import publication_text
 parser=argparse.ArgumentParser(description='Build cumulative tracked and clean documents, preserving collaborator revisions.')
 parser.add_argument('--source-revision',type=Path,default=Path('revision_2026-11-18'))
 parser.add_argument('--packet-dir',type=Path)
@@ -73,6 +74,7 @@ def prepare(root,kind):
    n=n.replace('supplied as tab-delimited files in outputs/.','supplied as tab-delimited files in the submission packet tables/ directory.').replace('figures/Figure_S6_family_trajectories.pdf','figures/Figure_S6.pdf')
   if n.startswith('Figure 9.') or n.startswith('Figure S6.'):
    n+=' Red denotes an increase and grey a decrease in relative abundance from WT to T3; colour does not encode statistical significance.'
+  n=publication_text(kind,n)
   if n!=s:settext(p,n)
  return root
 
