@@ -6,7 +6,7 @@ stage="${1:-validate}"
 case "$stage" in install|full|adjust|validate|packet) ;; *) echo 'Usage: reviewer_revision.sh {install|full|adjust|validate|packet}' >&2; exit 2;; esac
 # Scientific inputs and Word source files live in the external Clark workspace.
 # Install only versioned scripts, preserving every input, result and manuscript.
-for revision in revision_2026-11-16 revision_2026-11-18; do
+for revision in revision_2026-11-16 revision_2026-11-18 revision_2026-12-02; do
   mkdir -p "$workspace_dir/$revision/scripts"
   cp -a "$repo_dir/$revision/scripts/." "$workspace_dir/$revision/scripts/"
 done
@@ -23,9 +23,6 @@ if [[ "$stage" == full || "$stage" == adjust ]]; then
   python revision_2026-11-18/scripts/update_processing_docs_v4.py
 fi
 if [[ "$stage" == packet || "$stage" == full || "$stage" == adjust ]]; then
-  # Requires the saved latest clean v3/v4 documents and verified analysis outputs.
-  "$clark_r" revision_2026-11-18/scripts/restyle_figures.R
-  python revision_2026-11-18/scripts/build_submission_packet.py
-  python revision_2026-11-18/scripts/package_figures_tables.py
-  python revision_2026-11-18/scripts/package_tables_xlsx.py
+  # Current targeted OG-based packet; requires its vetted external inputs/assets.
+  bash revision_2026-12-02/scripts/run_targeted_packet.sh
 fi
