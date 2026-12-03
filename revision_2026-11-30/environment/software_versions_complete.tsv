@@ -1019,7 +1019,7 @@ Revision custom code	package_figures_tables.py	c4bf5172d51a5212b97cb9bd5263fd6ed
 Revision custom code	package_tables_xlsx.py	1bc154549a933d7d48cdbe1281a2805f4933d834f59717c93606be12955b95e0	SHA-256 content identifier; no semantic version	revision_2026-11-30/scripts/package_tables_xlsx.py
 Revision custom code	plot_temperature_salinity.R	47a89794061da1291f5d9e9e7ae9f05052f0c3efca6c59af2ac717b391f52d47	SHA-256 content identifier; no semantic version	revision_2026-11-30/scripts/plot_temperature_salinity.R
 Revision custom code	prepare_picrust.py	7c86e8990b255a57752a1d6e04f64e09f6cc8c693689b78af0cc1acd66d7a035	SHA-256 content identifier; no semantic version	revision_2026-11-30/scripts/prepare_picrust.py
-Revision custom code	publication_narrative.py	132238cb16f309b274f6e7d52fa3443a3887c29e9b43f783f435112c845a421e	SHA-256 content identifier; no semantic version	revision_2026-11-30/scripts/publication_narrative.py
+Revision custom code	publication_narrative.py	f69669459c8190a28f92b7ff04d7c58150e3e6db42a883539523b381983b5846	SHA-256 content identifier; no semantic version	revision_2026-11-30/scripts/publication_narrative.py
 Revision custom code	reanalyse.R	877204a529d3ca2cab968970d664a3d836585d2739c6397bcd8cd5900e74be92	SHA-256 content identifier; no semantic version	revision_2026-11-30/scripts/reanalyse.R
 Revision custom code	recheck_reviewer_closure.py	a14fdd2a1a297f7d822e604cff985ef1b9645008074fea544e1d9164d3a10a4e	SHA-256 content identifier; no semantic version	revision_2026-11-30/scripts/recheck_reviewer_closure.py
 Revision custom code	restyle_figures.R	3bca4d71392224d19bb853bc1440a719e374e2d838eab4f7a8b99c31975439a5	SHA-256 content identifier; no semantic version	revision_2026-11-30/scripts/restyle_figures.R

@@ -86,4 +86,14 @@ def publication_text(kind, text):
             s = s.replace('The full sessionInfo files identify the exact rerun environment; the connection between local per-sample processing outputs and client_ps remains unresolved.', 'The full sessionInfo files identify the analysis environment.')
             s = s.replace('limma 3.62.1 was used to audit the historical model, not to infer replicated incubation treatment effects.', 'limma 3.62.1 was used for exploratory selection of the displayed incubation ASVs.')
             s = s.replace('The complete software_versions_complete.tsv distinguishes run-recorded versions, installed-environment snapshots and unresolved historical versions; it includes available dependency inventories and SHA-256 identifiers for custom revision scripts. No complete 2022 dependency lock was located.', 'The software_versions_complete.tsv inventory provides software versions, their evidence sources, available dependencies and SHA-256 identifiers for custom analysis scripts.')
+    if kind == 'Main' and s.startswith('Count-based Bray–Curtis PERMANOVA'):
+        anchor = 'and seasons (F = 4.09, R² = 0.165, p = 0.001).'
+        detail = (' In the MDS ordination, Site 1 samples generally occupied higher MDS1 values than Sites 2 and 3, which overlapped substantially, although some Site 1 samples also overlapped those sites (Figure 6B). Seasonal structure was visible along MDS2: winter samples generally occupied higher values than summer and fall samples, while spring samples spanned intermediate values and overlapped other seasons (Figure 6C). These are descriptive ordination patterns; the PERMANOVAs test overall differences among sites and seasons.')
+        if detail not in s:
+            s = s.replace(anchor, anchor + detail)
+    if kind == 'Main' and s.startswith('Natural bacterial populations'):
+        anchor = 'The small ebb/flood association cannot be interpreted independently of the other environmental gradients.'
+        detail = (' Site 1 was partially separated from the more strongly overlapping Sites 2 and 3 in the ordination. The seasonal pattern included displacement of winter samples from summer and fall along MDS2, with spring overlapping several seasons. Thus, the community data show both spatial and seasonal structure, despite overlap among groups (Figure 6B–C).')
+        if detail not in s:
+            s = s.replace(anchor, anchor + detail)
     return s
