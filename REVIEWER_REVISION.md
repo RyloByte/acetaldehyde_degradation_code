@@ -38,7 +38,13 @@ Incubation trajectories are descriptive observations from one bottle without an 
 
 `build_submission_packet.py` compares final text, figures and tables directly with the current text of the original v2 main/response documents. The original supplied supplement is v3, not v2. The original current text is used for comparisons, while ALL pre-existing collaborator revision records are retained in the tracked files. The current builder makes word-level changes while leaving unchanged collaborator edits in place. When an edit crosses an existing revision, its entire payload is retained inside a Ryan deletion beside the replacement. Original files are untouched. New revisions are native Word revisions. Assertions verify every original collaborator revision payload, enforce the reviewed main/response paragraph scope, and check acceptance/rejection of our edits against revised/original current text and figure content. Supplement table row changes are tracked, and all other cumulative text edits are included.
 
-The latest reviewed local packet is `revision_2026-12-02/submission_packet/`. The original November builds and the superseded whole-section rewrite are archived workflows. The earlier 18 November packet remains unchanged as a previous delivery. It includes review notes identifying coauthor tasks still required before journal submission. The label FINAL identifies the consolidated review packet, not a claim that unfinished chemistry responses have been resolved.
+The latest reviewed local packet is `revision_2026-12-03/submission_packet/`. The original November builds and the superseded whole-section rewrite are archived workflows. The earlier 18 November packet remains unchanged as a previous delivery. It includes review notes identifying coauthor tasks still required before journal submission. The label FINAL identifies the consolidated review packet, not a claim that unfinished chemistry responses have been resolved.
+
+## Gentle clarification pass (3 December)
+
+Run `python revision_2026-12-03/scripts/build_gentle_packet.py` from the workspace root with the 2 December packet present. It refuses to overwrite its destination. This pass changes nine paragraphs across the three documents, preserves every prior authored revision, and attributes new revisions to Ryan. It clarifies `Acet_Deg` usage and WT as the unamended source sample before incubation/addition. Chemistry content, figures, tables and numerical results are unchanged.
+
+Render all six DOCX files with LibreOffice, then run `python revision_2026-12-03/scripts/finalize_packet.py` after visual review. This verifies the previews, writes a manifest and creates the ZIP. Neither script runs statistical models.
 
 ## Archived review snapshot (30 November)
 
