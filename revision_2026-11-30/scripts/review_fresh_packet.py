@@ -45,6 +45,8 @@ report={'review_date':'2026-11-30','documents':[],'checks':{'original_chemistry_
 frozen=json.loads((D/'audit/frozen_input_hashes.json').read_text())
 previous=json.loads((D/'audit/previous_clean_text.json').read_text())
 oldscope={(r['document'],int(r['original_paragraph_index_zero_based'])):r for r in csv.DictReader((D/'audit/previous_request_scope.tsv').open(),delimiter='\t')}
+for i in (430,444):
+ oldscope[('Main',i)]={'original_current_text':previous['Main'][i],'revised_current_text':previous['Main'][i],'request_basis':'Author-requested microbial-section rewrite: verify supporting microbial reference'}
 sources={'Main':'Acetaldhyderevtrackchangesv2.docx','Response':'Response to Reviewersv2.docx','Supplement':'Supporting Informationacetaldehydebiolv3.docx'}
 for kind,name in sources.items():
  original=D/'originals'/name;tracked=P/'documents'/f'{kind}_FINAL_TRACKED.docx';clean=P/'documents'/f'{kind}_FINAL_CLEAN.docx'

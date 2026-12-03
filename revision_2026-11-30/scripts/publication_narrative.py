@@ -1,4 +1,6 @@
 """Present the study methods/results without manuscript revision history."""
+from microbial_sections import rewrite_microbial
+
 def publication_text(kind, text):
     if kind == 'Response':
         return text.replace('We state this explicitly in the Figure 9 caption and replace the rank plot with descriptive relative-abundance trajectories at reported days 0, 1, 2 and 5.', 'Figure 9 now shows descriptive relative-abundance trajectories at days 0, 1, 2 and 5.')
@@ -96,4 +98,4 @@ def publication_text(kind, text):
         detail = (' Site 1 was partially separated from the more strongly overlapping Sites 2 and 3 in the ordination. The seasonal pattern included displacement of winter samples from summer and fall along MDS2, with spring overlapping several seasons. Thus, the community data show both spatial and seasonal structure, despite overlap among groups (Figure 6B–C).')
         if detail not in s:
             s = s.replace(anchor, anchor + detail)
-    return s
+    return rewrite_microbial(kind, s)

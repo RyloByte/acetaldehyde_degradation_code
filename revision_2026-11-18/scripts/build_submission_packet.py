@@ -114,7 +114,7 @@ for original,finalname,kind in [('Acetaldhyderevtrackchangesv2.docx','Acetaldehy
       pr.append(copy.deepcopy(sourceprop))
   root=copy.deepcopy(final);body=root.find('w:body',NS)
  # Enforce the explicitly scoped main/response paragraph allowlists before tracking.
- allowed_main={19,25,28,41,43,46,48,293,301,302,305,307,314,317,318,321,325,327,328,330,333,336,343,349,353,354,355,356,357,361}
+ allowed_main={19,25,28,41,43,46,48,293,301,302,305,307,314,317,318,321,325,327,328,330,333,336,343,349,353,354,355,356,357,361,430,444}
  allowed_response={4,5,6,15,16,23,24,25,26,27,28,31,34,58,60,71,76,83}
  if kind in ['Main','Response']:
   before=texts(oldroot);after=texts(final);assert len(before)==len(after)
