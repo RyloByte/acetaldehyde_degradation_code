@@ -1,0 +1,22 @@
+name: acetaldehyde
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.14.0
+  - numpy=2.3.4
+  - pandas=2.3.3
+  - r-base=4.4.3
+  - r-ape=5.8_1
+  - r-picante=1.8.2
+  - r-vegan=2.7_2
+  - bioconductor-limma=3.62.1
+  - r-ggplot2=4.0.0
+  - r-scales=1.4.0
+  - r-jsonlite=2.0.0
+  - r-mass=7.3_65
+  - r-statmod=1.5.1
+  - r-matrixstats=1.5.0
+  - r-matrix=1.7_4
+  - r-nlme=3.1_168
+  - r-permute=0.9_8

@@ -1,157 +1,101 @@
-# Acetaldehyde Degradation Correlation Analysis R Workflow
+# Acetaldehyde estuary microbial analyses
 
-> **Manuscript reviewer revision:** The current submission analyses and cumulative document-build code are documented in [REVIEWER_REVISION.md](REVIEWER_REVISION.md). The workflow below describes the earlier root-script analysis.
+This repository reproduces the microbial analyses, publication tables and figure
+PDFs for the acetaldehyde estuary manuscript. It includes the processed ASV inputs,
+sample metadata, rates, environmental covariates and fixed figure palettes. The
+analysis response is **`Acet_Deg`** throughout.
 
-
-This repository contains the current command-line workflow used to rebuild the active Acetaldehyde Degradation Correlation analysis outputs from exported inputs.
-
-## Current Scope
-
-The active workflow rebuilds (not in repo):
-
-- `results/phyloseq_dump/`
-- `results/alpha_diversity/`
-- `results/beta_diversity/`
-- `results/incubations/`
-- `results/correlations_clr/`
-- `results/picrust2_review/`
-
-## Active Scripts
-
-Only these scripts are part of the current reproducible workflow:
-
-- `load_phyloseq_from_dump.R`
-- `plot_alpha-div.R`
-- `plot_beta-div_NMDS.R`
-- `plot_incubation_taxonomy_barplots.R`
-- `corr_single_spearman_analysis.R`
-- `run_picrust.R`
-
-Other scripts in the repo are legacy helpers, exploratory analyses, or side scripts and are not required to rebuild the active outputs.
-
-## Assumptions
-
-- Run commands from the repository root
-- Build the environment from `clark_env_export.yml`
-- Active scripts use `setwd()` or hard-coded absolute paths into this repository, so the repo should stay at its current location unless the scripts are edited
-- External tools required on `PATH`: `ssu-align`, `ssu-mask`, `FastTree`, `picrust2_pipeline.py`, and optionally `pathway_pipeline.py`
-
-## Required Inputs (not in repo)
-
-These files are required to rebuild the current results:
-
-- `results/phyloseq_dump/otu_table.tsv`
-- `results/phyloseq_dump/taxonomy_table.tsv`
-- `results/phyloseq_dump/sample_data.tsv`
-- `results/phyloseq_dump/refseq.fasta`
-- `rate_metadata.tsv`
-
-The tree-building stage also creates:
-
-- `results/phyloseq_dump/asv_aligned/`
-- `results/phyloseq_dump/asv.tree`
-
-## Environment
+## Run
 
 ```bash
-mamba env create -n clark -f ./clark_env_export.yml
-mamba run -n clark Rscript --version
-mamba run -n clark python --version
+conda env create -f environment/analysis.yml
+conda activate acetaldehyde
+python run.py all
 ```
 
-## Run Order
+Figure assembly also requires **Inkscape**, **Poppler** (`pdftocairo`) and
+**Fontconfig** (`fc-match`) on `PATH`. Install **Arial** and **Times New Roman**
+to preserve the publication's typography. Fonts are not distributed here. The
+runner checks these requirements rather than silently substituting fonts.
+
+The default run recomputes community statistics, incubation trajectories, all
+uptake association models and figures. It uses the included PICRUSt2 per-ASV
+predictions and recomputes their publication summaries. To regenerate those
+EC predictions from the included sequences too:
 
 ```bash
-ssu-align --dna -f -n bacteria ./results/phyloseq_dump/refseq.fasta ./results/phyloseq_dump/asv_aligned
-ssu-mask --pf 0.9999 --pt 0.9999 ./results/phyloseq_dump/asv_aligned
-
-mamba run -n clark python - <<'PY'
-from Bio import AlignIO, SeqIO
-in_stk = "./results/phyloseq_dump/asv_aligned/asv_aligned.bacteria.mask.stk"
-out_fa = "./results/phyloseq_dump/asv_aligned/asv_aligned.bacteria.mask.fa"
-aln = AlignIO.read(in_stk, "stockholm")
-SeqIO.write((rec for rec in aln), out_fa, "fasta")
-print(f"Wrote {len(aln)} sequences to {out_fa}")
-PY
-
-FastTree -nt -gtr ./results/phyloseq_dump/asv_aligned/asv_aligned.bacteria.mask.fa > ./results/phyloseq_dump/asv.tree
-
-mamba run -n clark Rscript ./load_phyloseq_from_dump.R \
-  --otu ./results/phyloseq_dump/otu_table.tsv \
-  --tax ./results/phyloseq_dump/taxonomy_table.tsv \
-  --meta ./results/phyloseq_dump/sample_data.tsv \
-  --fasta ./results/phyloseq_dump/refseq.fasta \
-  --tree ./results/phyloseq_dump/asv.tree \
-  --out ./results/phyloseq_dump/phyloseq_rebuilt.rds
-
-mamba run -n clark Rscript ./plot_alpha-div.R
-mamba run -n clark Rscript ./plot_beta-div_NMDS.R
-mamba run -n clark Rscript ./plot_incubation_taxonomy_barplots.R
-mamba run -n clark Rscript ./corr_single_spearman_analysis.R
-
-mamba run -n clark Rscript ./run_picrust.R \
-  --asv-table ./results/alpha_diversity/picrust_inputs/asv_table_filtered.tsv \
-  --rep-seqs ./results/alpha_diversity/picrust_inputs/asv_rep_seqs_filtered.fasta \
-  --taxonomy ./results/alpha_diversity/picrust_inputs/taxonomy_filtered.tsv \
-  --outdir ./results/picrust2_review \
-  --threads 8 \
-  --run-pathways \
-  --top-n 8 \
-  --min-score 0
+conda env create -f environment/picrust2.yml
+python run.py all --predict --output output-fresh
 ```
 
-## Script Notes
+PICRUSt2 runs in its separate environment, generating the EC predictions used in
+Table S2 and the sample-level enzyme summaries. Its output directory must be new.
+The default analysis is complete without downloading additional scientific data;
+the optional prediction run requires the reference files bundled with PICRUSt2.
+Do not run multiple jobs into the same output directory.
 
-`load_phyloseq_from_dump.R`
+## Review the code
 
-- Rebuilds `results/phyloseq_dump/phyloseq_rebuilt.rds` from OTU, taxonomy, metadata, FASTA, and tree inputs
-- Also writes `phyloseq_rebuilt.rebuild_report.txt`
+| File | Purpose |
+| --- | --- |
+| `config.json` | Response, sample IDs, filtering, seeds, resampling and prediction settings |
+| `scripts/01_prepare_data.R` | Validate inputs, filter ASVs, match uptake and covariates |
+| `scripts/02_community.R` | Composition, alpha diversity, PERMANOVA, dispersion and MDS |
+| `scripts/03_incubation.R` | ASV/family trajectories, display selection and pseudocount sensitivity |
+| `scripts/04_uptake_associations.R` | Unadjusted and four covariate-adjusted association models |
+| `scripts/05_functional_predictions.py` | PICRUSt2 inputs, enzyme table and prediction QC |
+| `scripts/06_figures.R` | Publication plots, including 80% MDS data ellipses |
+| `scripts/07_export.py` | Numbered vector figure panels and the Excel workbook |
+| `scripts/08_validate.py` | Numerical regression checks, response-value matching and workbook checks |
 
-`plot_alpha-div.R`
+`scripts/common.R` holds shared transformations and I/O. Each numbered script
+can run from the repository root. `run.py` executes them in order and captures
+stage logs. No manuscript documents or previous result directories are inputs.
 
-- Reads `results/phyloseq_dump/phyloseq_rebuilt.rds`
-- Removes samples `WA5971` through `WA5985`
-- Applies the main ASV keep rule: relative abundance `> 0.0005` in at least 3 samples, or `> 0.005` in at least 1 sample
-- Writes alpha plots and stats under `results/alpha_diversity/`
-- Writes PICRUSt inputs under `results/alpha_diversity/picrust_inputs/`
+## Outputs
 
-`plot_beta-div_NMDS.R`
+- `output/tables/Submission_tables.xlsx` and its source TSVs.
+- `output/figures/Figure_1.pdf` through `Figure_10.pdf`, and `Figure_S1.pdf`
+  through `Figure_S6.pdf`. Individual microbial panels also have PNG previews.
+- `output/intermediate/` contains computed matrices and model objects.
+- `output/diagnostics/` contains sample exclusions, filtering decisions, model
+  designs, software sessions, stage logs and validation results.
 
-- Uses the same sample pruning and ASV keep rule as alpha
-- Writes figures under `results/beta_diversity/figures/`
-- Writes stats under `results/beta_diversity/stats/`
+The chemistry figures (1–4 and S1) and chemistry tables (1, 2 and S1) are supplied
+assets copied unchanged. **This repository does not recalculate chemistry
+statistics or recreate those figures from chemical assay data.** See the
+[output map](docs/OUTPUTS.md) and [input descriptions](data/README.md).
 
-`plot_incubation_taxonomy_barplots.R`
+## Other commands
 
-- Uses incubation samples `WA5960`, `WA5974`, `WA5975`, and `WA5976`
-- Uses the same abundance filter without rarefaction
-- Applies CLR with pseudocount `min(nonzero) / 2`
-- Writes line, heatmap, slope, stacked-bar, volcano, lollipop, and TSV outputs under `results/incubations/`
-- Main plot outputs are saved as `pdf`, `png`, and `jpg`
+```bash
+python run.py analysis                 # compute analyses and tables only
+python run.py figures                  # regenerate figures/workbook from those analyses
+python run.py check                    # verify existing output
+python run.py all --output output-test # use a separate output directory
+```
 
-`corr_single_spearman_analysis.R`
+Use `--rscript /path/to/Rscript` for an existing R environment, and optionally
+`--picrust2 /path/to/picrust2_pipeline.py` for an existing prediction environment.
+`python run.py --help` lists the options. Only the selected output directory is
+written; source data and supplied assets are read-only inputs.
 
-- Reads `results/phyloseq_dump/phyloseq_rebuilt.rds` and `rate_metadata.tsv`
-- Uses incubation outputs when present
-- Removes samples `WA5971` through `WA5985`
-- Applies CLR with pseudocount `min(nonzero) / 2`
-- Runs permutation-based Spearman testing and bootstrap confidence intervals
-- Writes outputs under `results/correlations_clr/combination_analysis_candidates/` and `results/correlations_clr/combination_analysis_full/`
+## Scientific scope and verification
 
-`run_picrust.R`
+The workflow starts from the processed ASV exports and phylogenetic tree used in
+the manuscript; it does not rerun raw-read sequencing processing. The RJM
+sequence-processing pipeline is the authoritative upstream source. The
+[methods notes](docs/METHODS.md) specify the downstream implementation.
 
-- Uses filtered exports from `results/alpha_diversity/picrust_inputs/`
-- Runs `picrust2_pipeline.py` and optionally `pathway_pipeline.py`
-- Writes raw outputs under `results/picrust2_review/picrust2/`
-- Writes summaries and logs under `results/picrust2_review/summary/`
+Regression checks compare all 15 supplied publication TSVs against reference
+signatures in `tests/expected_tables.json`, after normalizing missing-value and
+Boolean notation and retaining ten significant numeric digits. Independent
+checks match actual `Acet_Deg` values and sample IDs, verify salinity exclusion,
+compare every workbook cell to its TSV, and require chemistry assets to remain
+byte-identical. The descriptive candidate flag is named `incubation_candidate`.
+The additional `predicted_EC_sample_abundance.tsv` exposes the selected enzyme
+totals reconstructed from predicted copy numbers and marker-normalized counts.
+See the [validation record](docs/VALIDATION.md) for the completed checks and scope.
 
-## Reproduction Notes
-
-- Run the incubation script before the correlation script if you want the correlation stage to use incubation-derived candidate classifications
-- Run the alpha script before `run_picrust.R`, because PICRUSt uses the filtered alpha-diversity exports
-- Judge a fresh rerun against the active output directories listed above, not against the archived snapshots
-- The current plotting scripts save `pdf`, `png`, and `jpg` variants for the main figures they generate
-
-## Environment Snapshot
-
-For package inventory, see [ENV_MANIFEST.md](./ENV_MANIFEST.md).
+The active repository contains only the publication workflow. Earlier scripts
+remain available in Git history at `pre-publication-cleanup-2026-12-03`.

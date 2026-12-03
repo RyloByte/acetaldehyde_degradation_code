@@ -1,0 +1,5 @@
+# Preserve supplied assets and source bytes, including empty trailing TSV fields.
+*.pdf binary
+*.gz binary
+*.tsv -text -whitespace
+*.nwk -text

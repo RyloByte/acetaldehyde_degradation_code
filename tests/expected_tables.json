@@ -1,0 +1,77 @@
+{
+  "Table_1.tsv": {
+    "rows": 11,
+    "columns": 10,
+    "sha256": "5c85af216d920878a073c04f401ed1c57fa4b4bfc87a777ba321d3ec160664ba"
+  },
+  "Table_2.tsv": {
+    "rows": 11,
+    "columns": 8,
+    "sha256": "0d7b142c6eba8e183b1e7f615c8eed9a7b34ae60c70471d79c43bbbedaa7759d"
+  },
+  "Table_S1.tsv": {
+    "rows": 10,
+    "columns": 6,
+    "sha256": "c2fff4f8ade42c47309a5f03ac2615addab8caaef2670943cc6a072557f22990"
+  },
+  "Table_S2_predicted_EC_FINAL.tsv": {
+    "rows": 24,
+    "columns": 12,
+    "sha256": "993fa950f6e2a248eb25c63ac4aee44838418556f9bdea034a123d8e63021653"
+  },
+  "Table_S3_incubation_ASV.tsv": {
+    "rows": 150,
+    "columns": 15,
+    "sha256": "8000a4ce92ed747178a0e02224f291995452bc504ed14090b442cf9e75789198"
+  },
+  "Table_S4_incubation_family.tsv": {
+    "rows": 42,
+    "columns": 14,
+    "sha256": "3e04065cf3ebe515a56e98eb9d53e060b2e2262bdf2570e57c0b234c00fbb063"
+  },
+  "Table_S5_matched_samples_with_ancillary.tsv": {
+    "rows": 62,
+    "columns": 17,
+    "sha256": "00442f6065c0a77dd725ae87522a8610c13e48835ada7f4d85333229ebf3087d"
+  },
+  "Table_S6_environmental_associations.tsv": {
+    "rows": 888,
+    "columns": 23,
+    "sha256": "e847013c4a388fe0e78113abb132e6bed7cb9f7aef4a18930fb8191bc1b1064e"
+  },
+  "Table_S7_adjustment_model_comparison.tsv": {
+    "rows": 3552,
+    "columns": 24,
+    "sha256": "95a173557a9240ceb5678ec84e0a0999b87c7b47c82ae0f46fdc58a45f93084f"
+  },
+  "Table_S7_adjustment_model_summary.tsv": {
+    "rows": 4,
+    "columns": 14,
+    "sha256": "ceb8f35c496cb28f62b694081c532e08464eec2eaf0a31f771c522d6179dbcd1"
+  },
+  "alpha_omnibus.tsv": {
+    "rows": 9,
+    "columns": 5,
+    "sha256": "74c734c45bd25a38108ed17e6ab5a7ace41b10683f3c2a79edf65b0ed61e7611"
+  },
+  "alpha_pairwise_BH.tsv": {
+    "rows": 42,
+    "columns": 5,
+    "sha256": "d033205bacd510ae824ba1cd4ba7639b233f5d38cccee51da1739a6214f4fa5a"
+  },
+  "beta_dispersion.tsv": {
+    "rows": 6,
+    "columns": 4,
+    "sha256": "7e3fa7c49d07d7d6fa124075e73b9e852f5201e0b46bcf21c19544749d097552"
+  },
+  "beta_permanova.tsv": {
+    "rows": 6,
+    "columns": 6,
+    "sha256": "26f7289144398da04dc2630092ab266483e0ec24fdb2689ce41763e49f2223c0"
+  },
+  "pseudocount_sensitivity_main.tsv": {
+    "rows": 576,
+    "columns": 5,
+    "sha256": "1c50d816c0cec0f3840c03418661e0d50e7b6f85aef0b7fad6c099fdbb170b4d"
+  }
+}

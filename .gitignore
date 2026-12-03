@@ -1,0 +1,6 @@
+output/
+output-*/
+__pycache__/
+*.pyc
+.Rhistory
+.RData
